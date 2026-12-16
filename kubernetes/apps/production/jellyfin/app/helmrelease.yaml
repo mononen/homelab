@@ -40,6 +40,38 @@ spec:
             # linuxserver s6 init starts as root and drops to abc; default caps only (PSA baseline)
             securityContext:
               allowPrivilegeEscalation: false
+          exporter:
+            image:
+              repository: rebelcore/jellyfin-exporter
+              tag: v1.6.1
+            # Defaults (media, playing, system, users) plus these. The activity collector needs the
+            # Playback Reporting plugin, which is not installed.
+            args:
+              - --collector.storage
+              - --collector.tasks
+              - --collector.transcoding
+            env:
+              JELLYFIN_ADDRESS: http://localhost:8096
+              JELLYFIN_TOKEN:
+                valueFrom:
+                  secretKeyRef:
+                    name: jellyfin-secret
+                    key: JELLYFIN_TOKEN
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              runAsUser: 65534
+              runAsGroup: 65534
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
     defaultPodOptions:
       runtimeClassName: nvidia
       nodeSelector:
@@ -56,6 +88,18 @@ spec:
         ports:
           http:
             port: 8096
+          monitoring:
+            port: 9594
+    serviceMonitor:
+      app:
+        service:
+          identifier: app
+        endpoints:
+          - port: monitoring
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 30s
     ingress:
       internal:
         className: internal

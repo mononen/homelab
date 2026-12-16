@@ -42,7 +42,10 @@ configMapGenerator:
         grafana_folder: Databases
   - name: grafana-dashboards-media
     files:
+      - ./dashboards/jellyfin.json
       - ./dashboards/radarr-v3.json
+      - ./dashboards/sabnzbd.json
+      - ./dashboards/slskd.json
       - ./dashboards/sonarr-v3.json
     options:
       annotations:

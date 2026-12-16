@@ -19,6 +19,8 @@ spec:
     controllers:
       sabnzbd:
         strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
         containers:
           app:
             image:
@@ -32,6 +34,10 @@ spec:
                 sabnzbd.media,
                 sabnzbd.media.svc,
                 sabnzbd.media.svc.cluster.local
+            envFrom:
+              # SABNZBD__API_KEY: the entrypoint writes it into sabnzbd.ini (also read by exportarr)
+              - secretRef:
+                  name: sabnzbd-secret
             resources:
               requests:
                 cpu: 1000m
@@ -41,6 +47,32 @@ spec:
                 memory: 6Gi
             securityContext:
               allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+          exportarr:
+            image:
+              repository: ghcr.io/onedr0p/exportarr
+              tag: v2.3.0
+            args:
+              - sabnzbd
+            env:
+              PORT: "9707"
+              URL: http://localhost:8080
+              APIKEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: sabnzbd-secret
+                    key: SABNZBD__API_KEY
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
               capabilities:
                 drop:
                   - ALL
@@ -59,6 +91,18 @@ spec:
         ports:
           http:
             port: 8080
+          monitoring:
+            port: 9707
+    serviceMonitor:
+      app:
+        service:
+          identifier: app
+        endpoints:
+          - port: monitoring
+            scheme: http
+            path: /metrics
+            interval: 1m
+            scrapeTimeout: 30s
     ingress:
       app:
         className: internal
