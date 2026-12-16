@@ -1,0 +1,37 @@
+---
+version: "3"
+
+vars:
+  DEPLOY_KEY: "{{.HOME}}/.ssh/homelab-flux-deploy"
+
+tasks:
+  bootstrap:
+    desc: Install cilium + flux-operator + FluxInstance on the new cluster (helmfile)
+    preconditions:
+      - sh: test -f {{.SOPS_AGE_KEY_FILE}}
+        msg: "Age key not found at {{.SOPS_AGE_KEY_FILE}}"
+      - sh: test -f {{.DEPLOY_KEY}}
+        msg: "Flux deploy key not found at {{.DEPLOY_KEY}}"
+      - sh: test -f {{.KUBERNETES_DIR}}/bootstrap/helmfile.yaml
+        msg: "kubernetes/bootstrap/helmfile.yaml does not exist"
+    cmds:
+      - kubectl create namespace flux-system --dry-run=client -o yaml | kubectl apply -f -
+      - >-
+        kubectl -n flux-system create secret generic sops-age
+        --from-file=age.agekey={{.SOPS_AGE_KEY_FILE}}
+        --dry-run=client -o yaml | kubectl apply -f -
+      - >-
+        ssh-keyscan -t ecdsa,ed25519,rsa github.com 2>/dev/null > /tmp/flux-known_hosts &&
+        kubectl -n flux-system create secret generic flux-system
+        --from-file=identity={{.DEPLOY_KEY}}
+        --from-file=identity.pub={{.DEPLOY_KEY}}.pub
+        --from-file=known_hosts=/tmp/flux-known_hosts
+        --dry-run=client -o yaml | kubectl apply -f - ;
+        rm -f /tmp/flux-known_hosts
+      # sync, not apply: apply needs the helm-diff plugin, which is not installed.
+      - helmfile -f {{.KUBERNETES_DIR}}/bootstrap/helmfile.yaml sync
+
+  reconcile:
+    desc: Force Flux to pull the git source and reconcile cluster-apps
+    cmds:
+      - flux reconcile -n flux-system kustomization cluster-apps --with-source

@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: mimir
+  namespace: flux-system
+spec:
+  targetNamespace: monitoring
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: mimir
+  dependsOn:
+    - name: prometheus-operator-crds
+    - name: ceph-csi-rbd
+    - name: traefik-internal
+    - name: cert-manager-issuers
+  path: ./kubernetes/apps/monitoring/mimir/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 15m

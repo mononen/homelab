@@ -1,0 +1,97 @@
+# Talos 1.14 multi-document machine config (the provider emits document-style config for v1.14, which rejects the
+# legacy machine.install/network/kubelet fields). Rendered per node by tofu (talos.tf).
+apiVersion: v1alpha1
+kind: UnattendedInstallConfig
+installer:
+  image: ${installer}
+provisioning:
+  diskSelector:
+    match: disk.dev_path == "/dev/sda"
+---
+apiVersion: v1alpha1
+kind: HostnameConfig
+auto: "off"
+hostname: ${hostname}
+---
+apiVersion: v1alpha1
+kind: ResolverConfig
+nameservers:
+%{ for ns in nameservers ~}
+  - address: ${ns}
+%{ endfor ~}
+hostDNS:
+  enabled: true
+  forwardKubeDNSToHost: true
+---
+# net0, VLAN 33: node network, the only default route.
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: node0
+selector:
+  match: mac(link.permanent_addr) == "${lower(mac_net0)}"
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: node0
+addresses:
+  - address: ${ip}/16
+routes:
+  - gateway: ${gateway}
+%{ if controlplane ~}
+---
+apiVersion: v1alpha1
+kind: Layer2VIPConfig
+name: ${vip}
+link: node0
+%{ endif ~}
+---
+# net1, VLAN 10: Ceph public network, no gateway.
+apiVersion: v1alpha1
+kind: LinkAliasConfig
+name: storage0
+selector:
+  match: mac(link.permanent_addr) == "${lower(mac_net1)}"
+---
+apiVersion: v1alpha1
+kind: LinkConfig
+name: storage0
+mtu: 1500
+addresses:
+  - address: ${storage_ip}/16
+---
+apiVersion: v1alpha1
+kind: TimeSyncConfig
+ntp:
+  servers:
+    # UniFi gateway 10.33.0.1 refuses NTP (udp/123 connection refused, 2026-10-30): plan fallback.
+    - time.cloudflare.com
+---
+apiVersion: v1alpha1
+kind: KubeletConfig
+extraArgs:
+  rotate-server-certificates: "true"
+---
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+nodeIP:
+  validSubnets:
+    - 10.33.0.0/16
+%{ if controlplane ~}
+labels:
+  node-role.kubernetes.io/control-plane: ""
+%{ endif ~}
+---
+# Also on workers: kubelet derives clusterDNS from serviceSubnets.
+apiVersion: v1alpha1
+kind: KubeNetworkConfig
+podSubnets:
+  - ${pod_cidr}
+serviceSubnets:
+  - ${service_cidr}
+---
+apiVersion: v1alpha1
+kind: SysctlConfig
+params:
+  net.core.bpf_jit_harden: "1"
+  fs.inotify.max_user_watches: "1048576"
+  fs.inotify.max_user_instances: "8192"

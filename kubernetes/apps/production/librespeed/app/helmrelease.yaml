@@ -1,0 +1,81 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: librespeed
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: librespeed
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      librespeed:
+        containers:
+          app:
+            image:
+              repository: linuxserver/librespeed
+              tag: version-5.2.4
+            env:
+              PUID: "1001"
+              PGID: "1001"
+              TZ: ${TIMEZONE}
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 512Mi
+    service:
+      app:
+        ports:
+          http:
+            port: 80
+    ingress:
+      app:
+        forceRename: librespeed
+        className: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+        hosts:
+          - host: librespeed.${SECRET_DOMAIN}
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - librespeed.${SECRET_DOMAIN}
+            secretName: librespeed-tls
+      external:
+        # Public via Cloudflare tunnel, behind oauth2-proxy (Pocket ID) forward-auth.
+        className: external
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+          traefik.ingress.kubernetes.io/router.middlewares: security-oauth2-proxy@kubernetescrd
+        hosts:
+          - host: speed.mononen.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+          - host: speed.adoah.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - speed.mononen.dev
+              - speed.adoah.dev
+            secretName: librespeed-external-tls

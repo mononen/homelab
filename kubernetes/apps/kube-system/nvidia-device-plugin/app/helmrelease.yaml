@@ -1,0 +1,40 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nvidia-device-plugin
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: nvidia-device-plugin
+      version: 0.20.1
+      sourceRef:
+        kind: HelmRepository
+        name: nvdp
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    runtimeClassName: nvidia
+    nodeSelector:
+      nvidia.com/gpu: RTX4000
+    # No NFD/GFD labels on Talos; the nodeSelector above is the only placement rule.
+    affinity: null
+    # One RTX 4000 shared by every GPU app (immich-ml, llama-server, jellyfin, tdarr, ...): time-slicing
+    # advertises 8 nvidia.com/gpu; each GPU pod requests nvidia.com/gpu: 1 (no isolation of GPU memory).
+    config:
+      default: time-slicing
+      map:
+        time-slicing: |-
+          version: v1
+          sharing:
+            timeSlicing:
+              renameByDefault: false
+              resources:
+                - name: nvidia.com/gpu
+                  replicas: 8

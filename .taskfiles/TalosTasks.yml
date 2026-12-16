@@ -1,0 +1,24 @@
+---
+version: "3"
+
+tasks:
+  config:
+    desc: Write ~/.talos/config from the proxmox tofu root output
+    cmds:
+      - mkdir -p ~/.talos
+      - >-
+        sops exec-env {{.INFRA_DIR}}/tofu/proxmox/secrets.sops.env
+        'tofu -chdir={{.INFRA_DIR}}/tofu/proxmox output -raw talosconfig' > ~/.talos/config.tmp
+      - mv ~/.talos/config.tmp ~/.talos/config && chmod 600 ~/.talos/config
+
+  upgrade:
+    desc: Upgrade Talos on one node (NODE=<ip> IMAGE=<installer url>)
+    requires: { vars: [NODE, IMAGE] }
+    cmds:
+      - talosctl -n {{.NODE}} upgrade --image {{.IMAGE}} --preserve --wait
+
+  upgrade-k8s:
+    desc: Upgrade Kubernetes (VERSION=1.37.x)
+    requires: { vars: [VERSION] }
+    cmds:
+      - talosctl -n 10.33.0.110 upgrade-k8s --to {{.VERSION}}

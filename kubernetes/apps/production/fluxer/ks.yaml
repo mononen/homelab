@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: fluxer
+  namespace: flux-system
+spec:
+  targetNamespace: production
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: fluxer
+  dependsOn:
+    - name: ceph-csi-rbd
+    - name: traefik-external
+    - name: cert-manager-issuers
+  path: ./kubernetes/apps/production/fluxer/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+  interval: 1h
+  retryInterval: 2m
+  # First start of Fluxer takes several minutes (docs: rollout up to 15m).
+  timeout: 20m

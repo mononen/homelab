@@ -1,0 +1,21 @@
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: data-fluxer-0
+spec:
+  sourcePVC: data-fluxer-0
+  trigger:
+    schedule: "33 */6 * * *"
+  restic:
+    repository: data-fluxer-0-volsync-restic
+    copyMethod: Snapshot
+    volumeSnapshotClassName: csi-rbd-snapclass
+    storageClassName: ceph-rbd-volsync
+    accessModes: ["ReadWriteOnce"]
+    cacheStorageClassName: ceph-rbd-volsync
+    cacheAccessModes: ["ReadWriteOnce"]
+    cacheCapacity: 2Gi
+    pruneIntervalDays: 7
+    retain:
+      daily: 7

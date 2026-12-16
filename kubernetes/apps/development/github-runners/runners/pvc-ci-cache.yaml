@@ -1,0 +1,24 @@
+---
+# Persistent Go module/build caches for the ephemeral runner pods. One volume per scale set, so one org's jobs
+# cannot write what the other org's jobs read. Go's caches are safe for concurrent use (atomic renames, file locks).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ci-cache-homelab-ssd
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ceph-ssd-fs
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ci-cache-omniview-ssd
+spec:
+  accessModes: [ReadWriteMany]
+  storageClassName: ceph-ssd-fs
+  resources:
+    requests:
+      storage: 40Gi

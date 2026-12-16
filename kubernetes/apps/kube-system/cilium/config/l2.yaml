@@ -1,0 +1,19 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: default
+spec:
+  blocks:
+    - start: 10.33.0.200
+      stop: 10.33.0.220
+---
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: default
+spec:
+  # Only the VLAN-33 link; the storage NIC (eth1, VLAN 10) never answers ARP for LB IPs.
+  interfaces:
+    - ^eth0$
+  loadBalancerIPs: true

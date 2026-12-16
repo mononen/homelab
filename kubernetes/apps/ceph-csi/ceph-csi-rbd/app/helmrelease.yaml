@@ -1,0 +1,50 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: ceph-csi-rbd
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: ceph-csi-rbd
+      version: 3.18.1
+      sourceRef:
+        kind: HelmRepository
+        name: ceph-csi
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    csiConfig:
+      - clusterID: ${CEPH_CLUSTER_ID}
+        monitors:
+          - 10.10.32.1:6789
+          - 10.10.32.2:6789
+    # Both ceph-csi charts share this namespace: keep their ConfigMaps apart.
+    configMapName: ceph-csi-config-rbd
+    cephConfConfigMapName: ceph-config-rbd
+    kmsConfigMapName: ceph-csi-encryption-kms-config-rbd
+    # Secret csi-rbd-secret (userID k8s-rbd, userKey) comes from ./secret.sops.yaml.
+    secret:
+      create: false
+      name: csi-rbd-secret
+    storageClass:
+      create: true
+      name: ceph-rbd
+      annotations:
+        storageclass.kubernetes.io/is-default-class: "true"
+      clusterID: ${CEPH_CLUSTER_ID}
+      pool: rbd
+      imageFeatures: layering
+      fstype: ext4
+      reclaimPolicy: Retain
+      allowVolumeExpansion: true
+      provisionerSecretNamespace: ceph-csi
+      controllerExpandSecretNamespace: ceph-csi
+      controllerPublishSecretNamespace: ceph-csi
+      nodeStageSecretNamespace: ceph-csi

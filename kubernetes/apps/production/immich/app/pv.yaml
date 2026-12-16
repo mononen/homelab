@@ -1,0 +1,132 @@
+---
+# Static CephFS volumes (ssd-fs), re-created by scripts/migrate-pv.sh from the old cluster.
+# CephFS: no VolSync ReplicationSource.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: immich-photos-volume
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 1T
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: immich-photos-claim
+    namespace: production
+  csi:
+    driver: cephfs.csi.ceph.com
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi
+    volumeAttributes:
+      clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+      fsName: ssd-fs
+      rootPath: /photos/immich
+      staticVolume: "true"
+    volumeHandle: immich-photos-volume
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: immich-photos-claim
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1T
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+  volumeName: immich-photos-volume
+---
+# Whole /photos tree, read-only (immich external library at /external; also used by photosort).
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: photos-ro-volume
+spec:
+  accessModes:
+    - ReadOnlyMany
+  capacity:
+    storage: 4T
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: photos-ro-claim
+    namespace: production
+  csi:
+    driver: cephfs.csi.ceph.com
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi
+    volumeAttributes:
+      clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+      fsName: ssd-fs
+      rootPath: /photos
+      staticVolume: "true"
+    volumeHandle: photos-ro-volume
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: photos-ro-claim
+spec:
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 4T
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+  volumeName: photos-ro-volume
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: ml-ssd-cache-volume
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 50G
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: ml-ssd-cache-claim
+    namespace: production
+  csi:
+    driver: cephfs.csi.ceph.com
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi
+    volumeAttributes:
+      clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+      fsName: ssd-fs
+      rootPath: /mlcache
+      staticVolume: "true"
+    volumeHandle: ml-ssd-cache-volume
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ml-ssd-cache-claim
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 50G
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+  volumeName: ml-ssd-cache-volume

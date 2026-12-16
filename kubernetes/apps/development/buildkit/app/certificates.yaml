@@ -1,0 +1,59 @@
+---
+# Private buildkit CA, used only for *client* certs (issuing them and buildkitd --tlscacert). The
+# keypair (Secret buildkit-ca, secret-ca.sops.yaml) was generated in-cluster on the old k3s cluster
+# and copied verbatim, so client certs issued there stay valid.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: buildkit-ca-issuer
+spec:
+  ca:
+    secretName: buildkit-ca
+---
+# Server cert presented by buildkitd: Let's Encrypt, so clients verify it with system roots
+# (same as on the old cluster). Use TLS server name buildkit.adoah.dev for in-cluster addresses.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: buildkit-server-cert
+spec:
+  secretName: buildkit-server-cert
+  duration: 2160h # 90d
+  renewBefore: 360h # 15d
+  privateKey:
+    algorithm: RSA
+    encoding: PKCS1
+    size: 2048
+  usages:
+    - server auth
+    - client auth
+  dnsNames:
+    - buildkit.adoah.dev
+    - www.buildkit.adoah.dev
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+    group: cert-manager.io
+---
+# Client cert presented by the Actions runners to buildkitd (buildkitd runs with --tlscacert, so
+# only certs signed by the private CA are accepted).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: buildkit-client-cert
+spec:
+  secretName: buildkit-client-cert
+  duration: 2160h # 90d
+  renewBefore: 360h # 15d
+  commonName: buildkit-client
+  privateKey:
+    algorithm: RSA
+    encoding: PKCS1
+    size: 2048
+    rotationPolicy: Always
+  usages:
+    - client auth
+  issuerRef:
+    name: buildkit-ca-issuer
+    kind: Issuer
+    group: cert-manager.io

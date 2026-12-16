@@ -1,0 +1,44 @@
+---
+apiVersion: stackgres.io/v1
+kind: SGCluster
+metadata:
+  name: prd-db-cluster
+spec:
+  instances: 3
+  profile: production
+  postgres:
+    version: "16"
+    flavor: vanilla
+    extensions:
+      - name: vector
+        version: "0.7.2"
+      - name: uuid-ossp
+      - name: cube
+      - name: earthdistance
+      - name: pg_trgm
+      - name: unaccent
+      - name: vchord
+        version: "0.5.0"
+  sgInstanceProfile: xlarge
+  pods:
+    persistentVolume:
+      size: 16Gi
+      storageClass: ceph-rbd
+  configurations:
+    sgPostgresConfig: postgres-16
+    sgPoolingConfig: default
+    observability:
+      prometheusAutobind: true
+    backups:
+      - sgObjectStorage: rgw
+        cronSchedule: "0 3 * * *"
+        retention: 7
+        compression: lz4
+  replication:
+    mode: async
+    role: ha
+  postgresServices:
+    primary:
+      type: ClusterIP
+    replicas:
+      type: ClusterIP

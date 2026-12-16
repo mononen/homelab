@@ -1,0 +1,45 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: stackgres-operator
+  namespace: flux-system
+spec:
+  targetNamespace: storage
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: stackgres-operator
+  path: ./kubernetes/apps/storage/stackgres/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 15m
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: stackgres-ops
+  namespace: flux-system
+spec:
+  targetNamespace: storage
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: stackgres-ops
+  dependsOn:
+    - name: stackgres-operator
+    - name: ceph-csi-rbd
+  path: ./kubernetes/apps/storage/stackgres/ops
+  # Never delete a database because a file moved.
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # SGCluster has no kstatus-compatible Ready condition; health is checked by hand.
+  wait: false
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m

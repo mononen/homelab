@@ -1,0 +1,31 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: stackgres-operator
+spec:
+  interval: 1h
+  timeout: 15m
+  chart:
+    spec:
+      chart: stackgres-operator
+      version: 1.19.3
+      sourceRef:
+        kind: HelmRepository
+        name: stackgres-charts
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    # Embeds the StackGres dashboards of monitoring/kube-prometheus-stack Grafana in the Web Console.
+    grafana:
+      autoEmbed: true
+      webHost: kube-prometheus-stack-grafana.monitoring
+      secretNamespace: monitoring
+      secretName: grafana-admin
+      secretUserKey: admin-user
+      secretPasswordKey: admin-password

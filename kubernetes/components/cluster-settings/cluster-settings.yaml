@@ -1,0 +1,16 @@
+---
+# Non-secret values substituted into every child Kustomization (postBuild.substituteFrom).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cluster-settings
+  namespace: flux-system
+data:
+  TIMEZONE: America/New_York
+  CLUSTER_CIDR: 10.44.0.0/16
+  SERVICE_CIDR: 10.45.0.0/16
+  INGRESS_INTERNAL_IP: 10.33.0.201
+  DNS_LB_IP: 10.33.0.200
+  CEPH_MONITORS: 10.10.32.1:6789,10.10.32.2:6789
+  CEPH_CLUSTER_ID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+  CLOUDFLARE_TUNNEL_ID: 662df84d-62a5-4747-8dfa-efd0798640cf

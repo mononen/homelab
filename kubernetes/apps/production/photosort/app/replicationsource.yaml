@@ -1,0 +1,21 @@
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: photosort-data-claim
+spec:
+  sourcePVC: photosort-data-claim
+  trigger:
+    schedule: "12 */6 * * *"
+  restic:
+    repository: photosort-data-claim-volsync-restic
+    copyMethod: Snapshot
+    volumeSnapshotClassName: csi-rbd-snapclass
+    storageClassName: ceph-rbd-volsync
+    accessModes: ["ReadWriteOnce"]
+    cacheStorageClassName: ceph-rbd-volsync
+    cacheAccessModes: ["ReadWriteOnce"]
+    cacheCapacity: 4Gi
+    pruneIntervalDays: 7
+    retain:
+      daily: 7

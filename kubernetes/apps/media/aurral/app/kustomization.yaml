@@ -1,0 +1,12 @@
+---
+# The app itself is deployed by CI (mononendev/aurral, .github/workflows/homelab.yml:
+# `helm upgrade --install aurral .ci/chart -n media`; Deployment, Service, Ingress and the mix-worker CronJob).
+# Flux keeps the PVCs, the VolSync backup of aurral-config and the secrets the chart reads.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./pvc.yaml
+  - ./replicationsource.yaml
+  - ./volsync-secret.sops.yaml
+  - ./secret-harbor-pull.sops.yaml
+  - ./secret-mix-worker.sops.yaml

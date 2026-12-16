@@ -1,0 +1,50 @@
+---
+# The omniviewdev runners (ServiceAccount development/omniview-runner, see
+# ../development/github-runners/runners/rbac.yaml) helm-deploy omniview-marketplace and omniview-update-service here.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: omniview-runner-deploy
+  namespace: omniview
+rules:
+  - apiGroups: ["", "apps", "batch", "networking.k8s.io", "rbac.authorization.k8s.io"]
+    resources:
+      - configmaps
+      - deployments
+      - daemonsets
+      - statefulsets
+      - replicasets
+      - services
+      - endpoints
+      - ingresses
+      - secrets
+      - serviceaccounts
+      - persistentvolumeclaims
+      - pods
+      - pods/log
+      - jobs
+      - cronjobs
+      - roles
+      - rolebindings
+      - networkpolicies
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: omniview-runner-deploy
+  namespace: omniview
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: omniview-runner-deploy
+subjects:
+  - kind: ServiceAccount
+    name: omniview-runner
+    namespace: development

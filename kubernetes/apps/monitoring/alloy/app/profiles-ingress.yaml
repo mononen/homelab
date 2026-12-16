@@ -1,0 +1,31 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pyroscope-profiles
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+spec:
+  ingressClassName: internal
+  rules:
+    - host: profiles.telemetry.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /ingest
+            pathType: Exact
+            backend:
+              service:
+                name: pyroscope
+                port:
+                  number: 4040
+          - path: /push.v1.PusherService/Push
+            pathType: Exact
+            backend:
+              service:
+                name: pyroscope
+                port:
+                  number: 4040
+  tls:
+    - secretName: profiles-telemetry-tls
+      hosts:
+        - profiles.telemetry.${SECRET_DOMAIN}

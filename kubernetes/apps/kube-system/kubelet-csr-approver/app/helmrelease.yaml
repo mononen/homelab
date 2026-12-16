@@ -1,0 +1,28 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kubelet-csr-approver
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: kubelet-csr-approver
+      version: 1.2.15
+      sourceRef:
+        kind: HelmRepository
+        name: postfinance
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    # Talos kubelets run with rotate-server-certificates; approve their serving CSRs.
+    providerRegex: ^k8s-(cp|wk)-[0-9]+$
+    providerIpPrefixes:
+      - 10.33.0.0/16
+    bypassDnsResolution: true
+    maxExpirationSeconds: "86400"

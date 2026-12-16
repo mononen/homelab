@@ -1,0 +1,14 @@
+---
+# Seerr /app/config: settings.json, logs, anime-list cache. Data lives in Postgres (media-db-cluster, DB seerr).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: seerr-config
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ceph-rbd
+  resources:
+    requests:
+      storage: 5Gi

@@ -1,0 +1,11 @@
+---
+creation_rules:
+  - path_regex: infrastructure/.*\.sops\.env$
+    key_groups:
+      - age:
+          - age1u56lmpzuh7mtncy9h47rk7gedp0jgljmtxn05kf473nk5nrnkv8sn25hyq
+  - path_regex: (kubernetes|infrastructure)/.*\.sops\.(ya?ml|env)$
+    encrypted_regex: "^(data|stringData)$"
+    key_groups:
+      - age:
+          - age1u56lmpzuh7mtncy9h47rk7gedp0jgljmtxn05kf473nk5nrnkv8sn25hyq

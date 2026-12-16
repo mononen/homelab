@@ -1,0 +1,96 @@
+# Static CephFS shares of namespace media, shared by several apps; re-created from the old cluster export
+# (~/backups/pv-export/pv.yaml) with the new ceph-csi secret. Retain + prune disabled: never deleted by Flux.
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: media-cephfs
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 100T
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: media-claim-fs
+    namespace: media
+  csi:
+    driver: cephfs.csi.ceph.com
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi
+    volumeAttributes:
+      clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+      fsName: fs
+      rootPath: /media
+      staticVolume: 'true'
+    volumeHandle: media-cephfs
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media-claim-fs
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100T
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+  volumeName: media-cephfs
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: downloads-ssdfs
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 1T
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: download-claim-ssdfs
+    namespace: media
+  csi:
+    driver: cephfs.csi.ceph.com
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi
+    volumeAttributes:
+      clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+      fsName: ssd-fs
+      rootPath: /downloads
+      staticVolume: 'true'
+    volumeHandle: downloads-ssdfs
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: download-claim-ssdfs
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1T
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+  volumeName: downloads-ssdfs

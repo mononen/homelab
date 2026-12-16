@@ -1,0 +1,71 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: talos-backup
+spec:
+  schedule: "0 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 3
+      template:
+        spec:
+          restartPolicy: OnFailure
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: ""
+          containers:
+            - name: talos-backup
+              image: ghcr.io/siderolabs/talos-backup:v0.1.0-beta.3-10-gb9fd478
+              workingDir: /tmp
+              command:
+                - /talos-backup
+              env:
+                - name: AWS_REGION
+                  value: us-east-1
+                - name: CUSTOM_S3_ENDPOINT
+                  value: http://10.10.32.1:7480
+                - name: USE_PATH_STYLE
+                  value: "true"
+                - name: BUCKET
+                  value: talos-etcd
+                - name: CLUSTER_NAME
+                  value: homelab
+                - name: S3_PREFIX
+                  value: homelab
+                # Repo sops/age recipient: snapshots decrypt with the same age key.
+                - name: AGE_RECIPIENT_PUBLIC_KEY
+                  value: age1u56lmpzuh7mtncy9h47rk7gedp0jgljmtxn05kf473nk5nrnkv8sn25hyq
+                - name: ENABLE_COMPRESSION
+                  value: "true"
+              envFrom:
+                - secretRef:
+                    name: talos-backup-s3
+              securityContext:
+                runAsUser: 1000
+                runAsGroup: 1000
+                runAsNonRoot: true
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+                seccompProfile:
+                  type: RuntimeDefault
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+                - name: talos
+                  mountPath: /.talos
+                - name: talos-secrets
+                  mountPath: /var/run/secrets/talos.dev
+          volumes:
+            - name: tmp
+              emptyDir: {}
+            - name: talos
+              emptyDir: {}
+            - name: talos-secrets
+              secret:
+                secretName: talos-backup-secrets

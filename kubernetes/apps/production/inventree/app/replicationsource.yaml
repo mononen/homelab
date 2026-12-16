@@ -1,0 +1,21 @@
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: inventree-data
+spec:
+  sourcePVC: inventree-data
+  trigger:
+    schedule: "15 */6 * * *"
+  restic:
+    repository: inventree-data-volsync-restic
+    copyMethod: Snapshot
+    volumeSnapshotClassName: csi-rbd-snapclass
+    storageClassName: ceph-rbd-volsync
+    accessModes: ["ReadWriteOnce"]
+    cacheStorageClassName: ceph-rbd-volsync
+    cacheAccessModes: ["ReadWriteOnce"]
+    cacheCapacity: 1Gi
+    pruneIntervalDays: 7
+    retain:
+      daily: 7

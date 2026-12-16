@@ -1,0 +1,100 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: omniview-runners
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: gha-runner-scale-set
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    githubConfigUrl: https://github.com/omniviewdev
+    githubConfigSecret: github-runner-secret-omniview
+    runnerScaleSetName: omniview # unique per org; also the runs-on label
+    minRunners: 1
+    maxRunners: 5
+    controllerServiceAccount:
+      namespace: development
+      name: gha-runner-controller-gha-rs-controller
+    template:
+      spec:
+        serviceAccountName: omniview-runner
+        imagePullSecrets:
+          - name: harbor-pull
+        initContainers:
+          # Do not set fsGroup: CephFS would recursively chown the cache on every start.
+          - name: ci-cache-dirs
+            image: registry.adoah.dev/projects/actions-runner:latest
+            imagePullPolicy: IfNotPresent
+            command: ["install", "-d", "-o", "1001", "-g", "1001", "/opt/ci-cache/go", "/opt/ci-cache/go/mod", "/opt/ci-cache/go/build"]
+            securityContext:
+              runAsUser: 0
+            volumeMounts:
+              - name: ci-cache
+                mountPath: /opt/ci-cache
+        containers:
+          - name: runner
+            image: registry.adoah.dev/projects/actions-runner:latest
+            imagePullPolicy: Always
+            command: ["/home/runner/run.sh"]
+            env:
+              # Builds go to the shared buildkitd (mTLS); no Docker-in-Docker.
+              - name: BUILDKIT_HOST
+                value: tcp://buildkitd.development.svc:1234
+              - name: BUILDKIT_CLIENT_CERT
+                value: /etc/buildkit-client/tls.crt
+              - name: BUILDKIT_CLIENT_KEY
+                value: /etc/buildkit-client/tls.key
+              # Server cert is Let's Encrypt (buildkit.adoah.dev): verify with the image's system roots.
+              - name: BUILDKIT_CLIENT_CA
+                value: /etc/ssl/certs/ca-certificates.crt
+              - name: BUILDKIT_TLS_SERVER_NAME
+                value: buildkit.adoah.dev
+              # Go caches persist across ephemeral pods.
+              - name: GOMODCACHE
+                value: /opt/ci-cache/go/mod
+              - name: GOCACHE
+                value: /opt/ci-cache/go/build
+            volumeMounts:
+              - name: work
+                mountPath: /home/runner/_work
+              - name: buildkit-client-cert
+                mountPath: /etc/buildkit-client
+                readOnly: true
+              - name: docker-config
+                mountPath: /home/runner/.docker
+                readOnly: true
+              - name: ci-cache
+                mountPath: /opt/ci-cache
+            resources:
+              requests:
+                cpu: "4000m"
+                memory: 4Gi
+              limits:
+                cpu: "6000m"
+                memory: 12Gi
+        volumes:
+          - name: ci-cache
+            persistentVolumeClaim:
+              claimName: ci-cache-omniview-ssd
+          - name: work
+            emptyDir: {}
+          - name: buildkit-client-cert
+            secret:
+              secretName: buildkit-client-cert
+          - name: docker-config
+            projected:
+              sources:
+                - secret:
+                    name: harbor-ci
+                    items:
+                      - key: .dockerconfigjson
+                        path: config.json

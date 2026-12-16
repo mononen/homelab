@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: monomotion-placeholder
+  namespace: flux-system
+spec:
+  targetNamespace: development
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: monomotion-placeholder
+  dependsOn:
+    - name: traefik-internal
+    - name: cert-manager-issuers
+    # Secret harbor-pull (ns development) comes from ../harbor/app/secret-robot-pull.sops.yaml
+    - name: harbor
+  path: ./kubernetes/apps/development/monomotion-placeholder/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m

@@ -1,0 +1,55 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: oauth2-proxy
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: oauth2-proxy
+      version: 10.7.1
+      sourceRef:
+        kind: HelmRepository
+        name: oauth2-proxy
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    replicaCount: 2
+    config:
+      # client-id, client-secret, cookie-secret from ./secret.sops.yaml
+      existingSecret: oauth2-proxy-secret
+      configFile: |-
+        provider = "oidc"
+        provider_display_name = "Pocket ID"
+        oidc_issuer_url = "https://id.adoah.dev"
+        code_challenge_method = "S256"
+        email_domains = ["*"]
+        cookie_domains = [".adoah.dev"]
+        # Fixed callback (the only one registered in Pocket ID): Traefik forwardAuth hits "/"
+        # with the app's X-Forwarded-Host, which would otherwise become the callback host.
+        redirect_url = "https://auth.adoah.dev/oauth2/callback"
+        whitelist_domains = [".adoah.dev"]
+        cookie_secure = true
+        reverse_proxy = true
+        set_xauthrequest = true
+        skip_provider_button = true
+        upstreams = ["static://202"]
+    ingress:
+      enabled: true
+      className: external
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-production
+      path: /
+      pathType: Prefix
+      hosts:
+        - auth.adoah.dev
+      tls:
+        - hosts:
+            - auth.adoah.dev
+          secretName: oauth2-proxy-tls

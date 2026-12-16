@@ -1,0 +1,8 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./namespace.yaml
+  - ./ci-deploy-rbac.yaml
+  - ./omniview-marketplace/ks.yaml
+  - ./omniview-update-service/ks.yaml

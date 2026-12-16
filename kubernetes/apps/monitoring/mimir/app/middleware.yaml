@@ -1,0 +1,10 @@
+---
+# Basic auth for metrics.${SECRET_DOMAIN} (htpasswd line from mimir-auth, single key as Traefik requires).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: mimir-basic-auth
+spec:
+  basicAuth:
+    secret: mimir-auth-users
+    realm: Mimir

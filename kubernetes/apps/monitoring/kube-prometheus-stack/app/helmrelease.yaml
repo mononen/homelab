@@ -1,0 +1,303 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: kube-prometheus-stack
+spec:
+  interval: 1h
+  timeout: 15m
+  chart:
+    spec:
+      chart: kube-prometheus-stack
+      version: 92.16.1
+      sourceRef:
+        kind: HelmRepository
+        name: prometheus-community
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    # CRDs come from the prometheus-operator-crds HelmRelease (ks dependsOn).
+    crds:
+      enabled: false
+
+    kube-state-metrics:
+      metricLabelsAllowlist:
+        - "persistentvolumeclaims=[*]"
+      prometheus:
+        monitor:
+          enabled: true
+          relabelings:
+            - action: replace
+              regex: (.*)
+              replacement: $1
+              sourceLabels:
+                - __meta_kubernetes_pod_node_name
+              targetLabel: kubernetes_node
+
+    prometheus-node-exporter:
+      prometheus:
+        monitor:
+          relabelings:
+            - action: replace
+              regex: (.*)
+              replacement: $1
+              sourceLabels:
+                - __meta_kubernetes_pod_node_name
+              targetLabel: kubernetes_node
+
+    grafana:
+      enabled: true
+      defaultDashboardsTimezone: ${TIMEZONE}
+      forceDeployDashboards: true
+      replicas: 3
+      autoscaling:
+        enabled: false
+      admin:
+        existingSecret: grafana-admin
+        userKey: admin-user
+        passwordKey: admin-password
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
+      sidecar:
+        resources:
+          requests:
+            cpu: 50m
+            memory: 96Mi
+          limits:
+            memory: 192Mi
+        datasources:
+          enabled: true
+          defaultDatasourceEnabled: false
+        dashboards:
+          enabled: true
+          label: grafana_dashboard
+          labelValue: "1"
+          searchNamespace: ALL
+          folderAnnotation: grafana_folder
+          multicluster:
+            global:
+              enabled: true
+            etcd:
+              enabled: true
+          provider:
+            allowUiUpdates: true
+            foldersFromFilesStructure: true
+      # uids kept from the old Grafana so the exported dashboards resolve their datasources.
+      # ${MIMIR_USERNAME}/${MIMIR_PASSWORD} are expanded by Grafana from the env below.
+      additionalDataSources:
+        - name: Mimir
+          uid: PAE45454D0EDB9216
+          type: prometheus
+          url: http://mimir-gateway.monitoring.svc.cluster.local/prometheus
+          access: proxy
+          isDefault: true
+          editable: false
+          basicAuth: true
+          basicAuthUser: $${MIMIR_USERNAME}
+          secureJsonData:
+            basicAuthPassword: $${MIMIR_PASSWORD}
+          jsonData:
+            prometheusType: Mimir
+        - name: Loki
+          uid: 4a6bW4vIz
+          type: loki
+          url: http://loki-gateway.monitoring.svc.cluster.local
+          access: proxy
+          editable: false
+          # Loki runs with auth_enabled; all logs (old and new) are in tenant "cluster".
+          jsonData:
+            httpHeaderName1: X-Scope-OrgID
+          secureJsonData:
+            httpHeaderValue1: cluster
+        - name: Tempo
+          uid: tempo
+          type: tempo
+          url: http://tempo.monitoring.svc.cluster.local:3200
+          access: proxy
+          editable: false
+        - name: Pyroscope
+          uid: pyroscope
+          type: grafana-pyroscope-datasource
+          url: http://pyroscope.monitoring.svc.cluster.local:4040
+          access: proxy
+          editable: false
+      # Google OAuth client id/secret (GF_AUTH_GOOGLE_CLIENT_ID/_SECRET) from ./secret-google-oauth.sops.yaml.
+      envFromSecrets:
+        - name: grafana-google-oauth
+      envValueFrom:
+        GF_DATABASE_PASSWORD:
+          secretKeyRef:
+            name: grafana-db
+            key: password
+        MIMIR_USERNAME:
+          secretKeyRef:
+            name: mimir-auth
+            key: username
+        MIMIR_PASSWORD:
+          secretKeyRef:
+            name: mimir-auth
+            key: password
+      grafana.ini:
+        server:
+          root_url: https://grafana.${SECRET_DOMAIN}
+        users:
+          allow_sign_up: false
+        security:
+          allow_embedding: false
+        auth.google:
+          skip_org_role_sync: true
+          enabled: true
+          scopes: https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email
+          auth_url: https://accounts.google.com/o/oauth2/auth
+          token_url: https://accounts.google.com/o/oauth2/token
+          allowed_domains: adoah.org adoah.dev mononen.dev gmail.com
+          allow_sign_up: true
+        # SMTP off: owner does not want it (no Gmail app password, hom-u9fi).
+        smtp:
+          enabled: false
+        # StackGres cluster ops (storage); password from env GF_DATABASE_PASSWORD (Secret grafana-db).
+        database:
+          type: postgres
+          host: ops.storage.svc.cluster.local:5432
+          name: grafana
+          user: grafana
+          ssl_mode: require
+      ingress:
+        enabled: true
+        ingressClassName: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+        hosts:
+          - &grafanaHost grafana.${SECRET_DOMAIN}
+        tls:
+          - secretName: grafana-tls
+            hosts:
+              - *grafanaHost
+
+    kubelet:
+      enabled: true
+      serviceMonitor:
+        metricRelabelings:
+          - action: replace
+            sourceLabels:
+              - node
+            targetLabel: instance
+
+    kubeApiServer:
+      enabled: true
+
+    # Talos control plane (static pods bound to 0.0.0.0 by infrastructure/talos/patches/controlplane.yaml).
+    kubeControllerManager:
+      enabled: true
+      endpoints: &controlplane
+        - 10.33.0.110
+        - 10.33.0.111
+        - 10.33.0.112
+      service:
+        port: 10257
+        targetPort: 10257
+      serviceMonitor:
+        https: true
+        tlsConfig:
+          insecureSkipVerify: true
+
+    kubeScheduler:
+      enabled: true
+      endpoints: *controlplane
+      service:
+        port: 10259
+        targetPort: 10259
+      serviceMonitor:
+        https: true
+        tlsConfig:
+          insecureSkipVerify: true
+
+    kubeEtcd:
+      enabled: true
+      endpoints: *controlplane
+      service:
+        enabled: true
+        port: 2381
+        targetPort: 2381
+      serviceMonitor:
+        scheme: http
+
+    # Cilium kube-proxy replacement: no kube-proxy.
+    kubeProxy:
+      enabled: false
+
+    prometheus:
+      ingress:
+        enabled: true
+        pathType: Prefix
+        ingressClassName: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+        hosts:
+          - &prometheusHost prometheus.${SECRET_DOMAIN}
+        tls:
+          - secretName: prometheus-tls
+            hosts:
+              - *prometheusHost
+      prometheusSpec:
+        replicas: 3
+        # Local TSDB covers recent queries; long-term metrics live in Mimir via remoteWrite.
+        retention: 7d
+        retentionSize: 40GiB
+        walCompression: true
+        # Claim template name yields the PVCs migrated from the old cluster:
+        # prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-<n>
+        storageSpec:
+          volumeClaimTemplate:
+            spec:
+              storageClassName: ceph-rbd
+              accessModes:
+                - ReadWriteOnce
+              resources:
+                requests:
+                  storage: 50Gi
+        # Pick up ServiceMonitors/PodMonitors/rules/probes/ScrapeConfigs from every namespace.
+        ruleSelectorNilUsesHelmValues: false
+        serviceMonitorSelectorNilUsesHelmValues: false
+        podMonitorSelectorNilUsesHelmValues: false
+        probeSelectorNilUsesHelmValues: false
+        scrapeConfigSelectorNilUsesHelmValues: false
+        # Mimir HA tracker: cluster label = cluster, replica label = prometheus_replica (operator default).
+        externalLabels:
+          cluster: homelab-talos
+        remoteWriteDashboards: true
+        remoteWrite:
+          - url: http://mimir-gateway.monitoring.svc.cluster.local/api/v1/push
+            basicAuth:
+              username:
+                name: mimir-auth
+                key: username
+              password:
+                name: mimir-auth
+                key: password
+        enableAdminAPI: true
+        resources:
+          requests:
+            cpu: 1000m
+            memory: 4Gi
+          limits:
+            # 8Gi was not enough to survive WAL replay on the old cluster (OOMKilled mid-replay).
+            memory: 12Gi
+        additionalScrapeConfigs:
+          - job_name: ceph-exporter
+            honor_labels: true
+            scrape_interval: 15s
+            scrape_timeout: 10s
+            static_configs:
+              - targets:
+                  - 10.10.32.1:9283
+                  - 10.10.32.2:9283

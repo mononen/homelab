@@ -1,0 +1,53 @@
+---
+# Public, UNPROXIED Cloudflare records for LAN-only names (owner decision 2026-10-31, phase-6 §14):
+# Tailscale clients resolve through public DNS and reach the LAN via the Home-UDM subnet router.
+# Opt-in: only ingresses/services annotated `external-dns.home.arpa/lan-public: "true"`; allowed names
+# are listed in .plans/lan-public-names.txt. Records take the target from the object status
+# (internal ingress -> 10.33.0.201, LB Service -> its LB IP). HelmRepository + token Secret come
+# from ../../external-dns (same namespace).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-dns-internal
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: external-dns
+      version: 1.23.0
+      sourceRef:
+        kind: HelmRepository
+        name: external-dns
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: external-dns-internal
+    provider:
+      name: cloudflare
+    env:
+      - name: CF_API_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: external-dns-cloudflare
+            key: api-token
+    sources:
+      - ingress
+      - service
+    policy: sync
+    registry: txt
+    txtPrefix: k8s-int.
+    txtOwnerId: homelab-talos-internal
+    domainFilters:
+      - adoah.dev
+      - mononen.dev
+      - monomotion.org
+    triggerLoopOnEvent: true
+    extraArgs:
+      - --ingress-class=internal
+      - --annotation-filter=external-dns.home.arpa/lan-public in (true)
+      - --cloudflare-dns-records-per-page=1000

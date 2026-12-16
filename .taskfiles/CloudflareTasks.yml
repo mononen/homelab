@@ -1,0 +1,27 @@
+---
+version: "3"
+
+vars:
+  SECRET_FILE: "{{.KUBERNETES_DIR}}/apps/network/cloudflared/app/secret.sops.yaml"
+
+tasks:
+  tunnel-secret:
+    desc: Write the cloudflared tunnel token secret from the cloudflare tofu output (sops-encrypted)
+    cmds:
+      - mkdir -p {{dir .SECRET_FILE}}
+      - |
+        set -euo pipefail
+        token=$(sops exec-env {{.INFRA_DIR}}/tofu/cloudflare/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/cloudflare output -raw tunnel_token')
+        install -m 600 /dev/null {{.SECRET_FILE}}
+        cat > {{.SECRET_FILE}} <<EOF
+        ---
+        apiVersion: v1
+        kind: Secret
+        metadata:
+          name: cloudflared-secret
+          namespace: network
+        type: Opaque
+        stringData:
+          TUNNEL_TOKEN: "${token}"
+        EOF
+        sops -e -i {{.SECRET_FILE}}

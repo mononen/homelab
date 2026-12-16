@@ -1,0 +1,90 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: harbor
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: harbor
+      version: 1.18.0
+      sourceRef:
+        kind: HelmRepository
+        name: harbor
+  install:
+    timeout: 15m
+    remediation:
+      retries: -1
+  upgrade:
+    timeout: 15m
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    externalURL: https://registry.adoah.dev
+    expose:
+      type: ingress
+      tls:
+        enabled: true
+        certSource: secret
+        secret:
+          secretName: harbor-tls
+      ingress:
+        className: internal
+        hosts:
+          core: registry.adoah.dev
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+          external-dns.home.arpa/lan-public: "true"
+    # jobservice mounts an RWO volume.
+    updateStrategy:
+      type: Recreate
+    # Shared Secret harbor-secret (secret.sops.yaml): HARBOR_ADMIN_PASSWORD, secretKey,
+    # REDIS_PASSWORD, REGISTRY_PASSWD, REGISTRY_HTPASSWD.
+    existingSecretAdminPassword: harbor-secret
+    existingSecretSecretKey: harbor-secret
+    registry:
+      credentials:
+        existingSecret: harbor-secret
+    persistence:
+      enabled: true
+      resourcePolicy: keep
+      persistentVolumeClaim:
+        jobservice:
+          jobLog:
+            existingClaim: harbor-jobservice
+        trivy:
+          existingClaim: data-harbor-trivy-0
+      # Blobs in RGW bucket `harbor` (user `harbor`, keys in ./secret-s3.sops.yaml) under
+      # docker/registry/v2/, no rootdirectory prefix. Redirects stay off: 10.10.32.1 is on
+      # the Ceph VLAN and clients outside the cluster cannot reach it.
+      imageChartStorage:
+        disableredirect: true
+        type: s3
+        s3:
+          existingSecret: harbor-s3
+          region: us-east-1
+          bucket: harbor
+          regionendpoint: http://10.10.32.1:7480
+          v4auth: true
+    database:
+      type: external
+      external:
+        host: ops.storage.svc.cluster.local
+        port: "5432"
+        username: harbor
+        coreDatabase: harbor
+        existingSecret: harbor-db
+        sslmode: require
+    redis:
+      type: external
+      external:
+        addr: redis.storage.svc.cluster.local:6379
+        existingSecret: harbor-secret
+        coreDatabaseIndex: "1"
+        jobserviceDatabaseIndex: "2"
+        registryDatabaseIndex: "3"
+        trivyAdapterIndex: "4"
+        harborDatabaseIndex: "6"
+        cacheLayerDatabaseIndex: "7"

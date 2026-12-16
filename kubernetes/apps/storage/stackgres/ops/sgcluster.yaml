@@ -1,0 +1,34 @@
+---
+apiVersion: stackgres.io/v1
+kind: SGCluster
+metadata:
+  name: ops
+spec:
+  instances: 3
+  profile: production
+  postgres:
+    version: "16"
+    flavor: vanilla
+  sgInstanceProfile: large
+  pods:
+    persistentVolume:
+      size: 16Gi
+      storageClass: ceph-rbd
+  configurations:
+    sgPostgresConfig: postgres-16
+    sgPoolingConfig: default
+    observability:
+      prometheusAutobind: true
+    backups:
+      - sgObjectStorage: rgw
+        cronSchedule: "0 3 * * *"
+        retention: 7
+        compression: lz4
+  replication:
+    mode: async
+    role: ha-read
+  postgresServices:
+    primary:
+      type: ClusterIP
+    replicas:
+      type: ClusterIP

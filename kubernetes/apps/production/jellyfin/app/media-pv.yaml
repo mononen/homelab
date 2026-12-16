@@ -1,0 +1,44 @@
+---
+# Static CephFS media share (read-only), re-created by scripts/migrate-pv.sh from the old cluster.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: media-cephfs-ro
+spec:
+  accessModes:
+    - ReadOnlyMany
+  capacity:
+    storage: 100T
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: media-claim-fs-ro
+    namespace: production
+  csi:
+    driver: cephfs.csi.ceph.com
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi
+    volumeAttributes:
+      clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+      fsName: fs
+      rootPath: /media
+      staticVolume: "true"
+    volumeHandle: media-cephfs-ro
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media-claim-fs-ro
+spec:
+  accessModes:
+    - ReadOnlyMany
+  resources:
+    requests:
+      storage: 100T
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+  volumeName: media-cephfs-ro

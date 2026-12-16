@@ -1,0 +1,239 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: inventree
+spec:
+  # first start pulls a ~1 GB image and runs the DB migrations in an initContainer
+  timeout: 15m
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: inventree
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      inventree:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        # Server, worker and proxy share one pod: inventree-data is RWO and all three need it.
+        # The image keeps its python packages in /root/.local, so it runs as root (PSA baseline).
+        initContainers:
+          migrate:
+            image: &image
+              repository: inventree/inventree
+              tag: 1.1.12
+            # Entrypoint init.sh prepares the data dir; then migrate the DB and collect static files
+            args: ["sh", "-c", "invoke migrate && invoke static"]
+            env: &env
+              TZ: ${TIMEZONE}
+              INVENTREE_SITE_URL: https://inventree.adoah.dev
+              INVENTREE_USE_X_FORWARDED_PROTO: "true"
+              INVENTREE_DB_ENGINE: postgresql
+              INVENTREE_DB_HOST: prd-db-cluster.production
+              INVENTREE_DB_PORT: "5432"
+              INVENTREE_DB_NAME: inventree
+              INVENTREE_DB_USER: inventree
+              INVENTREE_DB_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: inventree-db
+                    key: password
+              # config.yaml (copied from the template on first start) has cache.enabled: false
+              INVENTREE_CACHE_ENABLED: "true"
+              INVENTREE_CACHE_HOST: redis.storage.svc.cluster.local
+              INVENTREE_CACHE_PORT: "6379"
+              INVENTREE_GUNICORN_WORKERS: "2"
+              INVENTREE_BACKGROUND_WORKERS: "2"
+            # INVENTREE_SECRET_KEY, INVENTREE_CACHE_PASSWORD from ./secret.sops.yaml
+            envFrom: &envFrom
+              - secretRef:
+                  name: inventree-secret
+            securityContext: &securityContext
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+        containers:
+          app:
+            image: *image
+            env: *env
+            envFrom: *envFrom
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8000
+                  periodSeconds: 10
+                  failureThreshold: 30
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8000
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8000
+                  periodSeconds: 10
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 50m
+                memory: 512Mi
+              limits:
+                memory: 1536Mi
+          worker:
+            image: *image
+            args: ["invoke", "worker"]
+            env: *env
+            envFrom: *envFrom
+            securityContext: *securityContext
+            resources:
+              requests:
+                cpu: 20m
+                memory: 384Mi
+              limits:
+                memory: 1Gi
+          proxy:
+            image:
+              repository: caddy
+              tag: 2.11.7-alpine
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8080
+                  periodSeconds: 30
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 8080
+                  periodSeconds: 10
+            # /usr/bin/caddy carries file cap cap_net_bind_service: exec fails if it is not in the bounding set
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop:
+                  - ALL
+                add:
+                  - NET_BIND_SERVICE
+            resources:
+              requests:
+                cpu: 10m
+                memory: 32Mi
+              limits:
+                memory: 256Mi
+    defaultPodOptions:
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+    configMaps:
+      caddyfile:
+        data:
+          # Upstream contrib/container/Caddyfile: static files, auth-checked media, rest to gunicorn
+          Caddyfile: |
+            {
+              admin off
+              servers {
+                trusted_proxies static private_ranges
+              }
+            }
+
+            :8080 {
+              encode gzip
+
+              request_body {
+                max_size 100MB
+              }
+
+              handle_path /static/* {
+                root * /var/www/static
+                file_server
+              }
+
+              handle_path /media/* {
+                root * /var/www/media
+                file_server
+
+                # Force download of media files (upstream default)
+                header Content-Disposition attachment
+
+                # Only authenticated InvenTree users may fetch media
+                forward_auth http://localhost:8000 {
+                  uri /auth/
+                }
+              }
+
+              reverse_proxy http://localhost:8000
+            }
+    service:
+      app:
+        ports:
+          http:
+            port: 8080
+    ingress:
+      app:
+        className: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+        hosts:
+          - host: inventree.adoah.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - inventree.adoah.dev
+            secretName: inventree-tls
+    persistence:
+      data:
+        type: persistentVolumeClaim
+        storageClass: ceph-rbd
+        accessMode: ReadWriteOnce
+        size: 5Gi
+        retain: true
+        forceRename: inventree-data
+        advancedMounts:
+          inventree:
+            migrate:
+              - path: /home/inventree/data
+            app:
+              - path: /home/inventree/data
+            worker:
+              - path: /home/inventree/data
+            proxy:
+              - path: /var/www/static
+                subPath: static
+                readOnly: true
+              - path: /var/www/media
+                subPath: media
+                readOnly: true
+      caddyfile:
+        type: configMap
+        identifier: caddyfile
+        advancedMounts:
+          inventree:
+            proxy:
+              - path: /etc/caddy/Caddyfile
+                subPath: Caddyfile
+                readOnly: true

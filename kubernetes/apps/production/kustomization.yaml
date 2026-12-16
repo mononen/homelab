@@ -1,0 +1,18 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./namespace.yaml
+  - ./prd-db-cluster/ks.yaml
+  - ./librespeed/ks.yaml
+  - ./homebox/ks.yaml
+  - ./rewheel/ks.yaml
+  - ./jellyfin/ks.yaml
+  - ./sftpgo/ks.yaml
+  - ./immich/ks.yaml
+  - ./inventree/ks.yaml
+  - ./photosort/ks.yaml
+  - ./photo-gallery/ks.yaml
+  - ./gtd-review/ks.yaml
+  - ./llama-server/ks.yaml
+  - ./fluxer/ks.yaml

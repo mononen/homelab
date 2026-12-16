@@ -1,0 +1,120 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: buildkitd
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: buildkit
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      buildkitd:
+        type: statefulset
+        replicas: 2
+        annotations:
+          reloader.stakater.com/auto: "true"
+        statefulset:
+          podManagementPolicy: Parallel
+          # Same name as on the old cluster: PVCs buildkit-data-buildkitd-{0,1} were migrated.
+          volumeClaimTemplates:
+            - name: buildkit-data
+              accessMode: ReadWriteOnce
+              size: 50Gi
+              storageClass: ceph-rbd
+              globalMounts:
+                - path: /var/lib/buildkit
+        containers:
+          app:
+            image:
+              repository: docker.io/moby/buildkit
+              tag: v0.34.1
+            args:
+              - --addr=unix:///run/buildkit/buildkitd.sock
+              - --addr=tcp://0.0.0.0:1234
+              - --tlscert=/etc/ssl/buildkit/tls.crt
+              - --tlskey=/etc/ssl/buildkit/tls.key
+              # Require client certs signed by the private buildkit CA.
+              - --tlscacert=/etc/ssl/buildkit-ca/ca.crt
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["buildctl", "debug", "workers"]
+                  initialDelaySeconds: 5
+                  periodSeconds: 30
+                  timeoutSeconds: 10
+              readiness: *probe
+            securityContext:
+              privileged: true
+    service:
+      app:
+        controller: buildkitd
+        type: LoadBalancer
+        annotations:
+          lbipam.cilium.io/ips: 10.33.0.205
+          external-dns.kubernetes.io/hostname: buildkit.adoah.dev
+          external-dns.home.arpa/lan-public: "true"
+        ports:
+          buildkit:
+            port: 1234
+    configMaps:
+      config:
+        data:
+          buildkitd.toml: |
+            root = "/var/lib/buildkit"
+
+            [worker.containerd]
+              enabled = false
+
+            [worker.oci]
+              enabled = true
+              max-parallelism = 8
+              gc = true
+              gckeepstorage = "40GB"
+
+              [[worker.oci.gcpolicy]]
+                filters = ["type==source.local", "type==exec.cachemount", "type==source.git.checkout"]
+                keepBytes = "20GB"
+                keepDuration = "168h"
+
+              [[worker.oci.gcpolicy]]
+                keepBytes = "40GB"
+                keepDuration = "168h"
+
+              [[worker.oci.gcpolicy]]
+                all = true
+                keepBytes = "40GB"
+                keepDuration = "168h"
+    persistence:
+      config:
+        type: configMap
+        identifier: config
+        globalMounts:
+          - path: /etc/buildkit
+            readOnly: true
+      tls:
+        type: secret
+        name: buildkit-server-cert
+        globalMounts:
+          - path: /etc/ssl/buildkit
+            readOnly: true
+      client-ca:
+        type: secret
+        name: buildkit-ca
+        items:
+          - key: ca.crt
+            path: ca.crt
+        globalMounts:
+          - path: /etc/ssl/buildkit-ca
+            readOnly: true

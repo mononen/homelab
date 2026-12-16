@@ -1,0 +1,10 @@
+---
+# The app itself is deployed by CI (mononendev/photosort, .github/workflows/ci.yml:
+# `helm upgrade --install photosort .ci/chart -n production`; the chart owns PVC photosort-models-fs).
+# Flux keeps the pull secret and the VolSync backup of photosort-data-claim (created outside both).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./secret-harbor-pull.sops.yaml
+  - ./replicationsource.yaml
+  - ./volsync-secret.sops.yaml

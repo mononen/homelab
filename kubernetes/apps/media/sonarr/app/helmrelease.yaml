@@ -1,0 +1,162 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: sonarr
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: sonarr
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      sonarr:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/home-operations/sonarr
+              tag: 4.0.17.2950
+            env:
+              TZ: ${TIMEZONE}
+              SONARR__APP__INSTANCENAME: Sonarr
+              SONARR__APP__THEME: auto
+              SONARR__AUTH__METHOD: External
+              SONARR__AUTH__REQUIRED: Enabled
+              SONARR__LOG__LEVEL: info
+              SONARR__SERVER__PORT: "8989"
+              SONARR__UPDATE__BRANCH: main
+              SONARR__POSTGRES__HOST: media-db-cluster.media.svc.cluster.local
+              SONARR__POSTGRES__PORT: "5432"
+              SONARR__POSTGRES__USER: sonarr
+              SONARR__POSTGRES__MAINDB: sonarr-main
+              SONARR__POSTGRES__LOGDB: sonarr-log
+              SONARR__POSTGRES__PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: sonarr-db
+                    key: password
+            envFrom:
+              - secretRef:
+                  name: sonarr-secret
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /ping
+                    port: 8989
+              readiness: *probe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 250Mi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+          exportarr:
+            image:
+              repository: ghcr.io/onedr0p/exportarr
+              tag: v2.3.0
+            args:
+              - sonarr
+            env:
+              PORT: "9707"
+              URL: http://localhost:8989
+              APIKEY:
+                valueFrom:
+                  secretKeyRef:
+                    name: sonarr-secret
+                    key: SONARR__AUTH__APIKEY
+            resources:
+              requests:
+                cpu: 5m
+                memory: 32Mi
+              limits:
+                memory: 128Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 568
+        runAsGroup: 568
+        fsGroup: 568
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        forceRename: sonarr
+        ports:
+          http:
+            port: 8989
+          monitoring:
+            port: 9707
+    serviceMonitor:
+      app:
+        service:
+          identifier: app
+        endpoints:
+          - port: monitoring
+            scheme: http
+            path: /metrics
+            interval: 4m
+            scrapeTimeout: 90s
+    ingress:
+      app:
+        className: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+          external-dns.home.arpa/lan-public: "true"
+        hosts:
+          - host: sonarr.adoah.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - sonarr.adoah.dev
+            secretName: sonarr-tls
+    persistence:
+      config:
+        type: emptyDir
+        globalMounts:
+          - path: /config
+      mediacover:
+        existingClaim: sonarr-assets-claim-fs
+        advancedMounts:
+          sonarr:
+            app:
+              - path: /config/MediaCover
+      media:
+        existingClaim: media-claim-fs
+        advancedMounts:
+          sonarr:
+            app:
+              - path: /media
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp

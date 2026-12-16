@@ -1,0 +1,203 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: qbittorrent
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: qbittorrent
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    global:
+      templateEvaluation:
+        # app-template runs tpl on every value string; keep gluetun's {{PORTS}} literal.
+        excludePaths:
+          - [controllers, qbittorrent, initContainers, gluetun, env, VPN_PORT_FORWARDING_UP_COMMAND]
+    controllers:
+      qbittorrent:
+        # RWO config volume; gluetun recommends Recreate (no two tunnels/ip rules per pod)
+        strategy: Recreate
+        initContainers:
+          # gluetun's built-in PIA server list goes stale when PIA moves regions to new IPs
+          # (TLS handshake timeouts on every server). Refresh it from PIA before each start;
+          # gluetun prefers /gluetun/servers.json when it is newer than its built-in data.
+          gluetun-servers-update:
+            image:
+              repository: ghcr.io/qdm12/gluetun
+              tag: v3.41.3
+            args: ["update", "-enduser", "-providers", "private internet access"]
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+          # Native sidecar: qBittorrent starts only after the tunnel is up (startupProbe).
+          gluetun:
+            dependsOn: gluetun-servers-update
+            image:
+              repository: ghcr.io/qdm12/gluetun
+              tag: v3.41.3
+            restartPolicy: Always
+            env:
+              TZ: ${TIMEZONE}
+              VPN_SERVICE_PROVIDER: private internet access
+              VPN_TYPE: openvpn
+              OPENVPN_PROTOCOL: udp
+              # PIA US regions have no port forwarding; PORT_FORWARD_ONLY keeps gluetun on PF servers.
+              SERVER_REGIONS: CA Montreal
+              PORT_FORWARD_ONLY: "on"
+              VPN_PORT_FORWARDING: "on"
+              # Push the forwarded port into qBittorrent (WebUI\LocalHostAuth=false lets localhost skip login).
+              # gluetun opens the forwarded port on tun0 itself; it changes on reconnect, so this runs each time.
+              VPN_PORT_FORWARDING_UP_COMMAND: /bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORTS}}}" http://127.0.0.1:8080/api/v2/app/setPreferences 2>&1'
+              PRIVATE_INTERNET_ACCESS_OPENVPN_ENCRYPTION_PRESET: strong
+              # WebUI from ingress-nginx / *arr pods / kubelet
+              FIREWALL_INPUT_PORTS: "8080"
+              # DNS: defaults. gluetun >= 3.41 forwards cluster names to the pod's original
+              # (private) nameserver, public names go over DoT through the tunnel.
+              # pods, services, LAN; everything else only through tun0 (kill switch)
+              FIREWALL_OUTBOUND_SUBNETS: ${CLUSTER_CIDR},${SERVICE_CIDR},10.10.0.0/16
+            envFrom:
+              - secretRef:
+                  name: gluetun-vpn
+            probes:
+              startup:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["/gluetun-entrypoint", "healthcheck"]
+                  periodSeconds: 5
+                  failureThreshold: 60
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["/gluetun-entrypoint", "healthcheck"]
+                  periodSeconds: 30
+                  failureThreshold: 5
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              runAsUser: 0
+              runAsGroup: 0
+              runAsNonRoot: false
+              allowPrivilegeEscalation: false
+              capabilities:
+                add: ["NET_ADMIN"]
+          seed-config:
+            image:
+              repository: ghcr.io/home-operations/qbittorrent
+              tag: 5.3.0
+            command: ["/bin/bash", "/seed/seed-config.sh"]
+            envFrom:
+              - secretRef:
+                  name: qbittorrent-secret
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+        containers:
+          app:
+            image:
+              repository: ghcr.io/home-operations/qbittorrent
+              tag: 5.3.0
+            env:
+              TZ: ${TIMEZONE}
+              QBT_WEBUI_PORT: "8080"
+              QBT_TORRENTING_PORT: "6881"
+            probes:
+              liveness:
+                enabled: true
+              readiness:
+                enabled: true
+            resources:
+              requests:
+                cpu: 500m
+                memory: 2Gi
+              limits:
+                memory: 2Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+              capabilities:
+                drop: ["ALL"]
+    defaultPodOptions:
+      securityContext:
+        runAsUser: 568
+        runAsGroup: 568
+        runAsNonRoot: true
+        fsGroup: 568
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        ports:
+          http:
+            port: 8080
+    ingress:
+      internal:
+        className: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+          external-dns.home.arpa/lan-public: "true"
+        hosts:
+          - host: qb.adoah.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - qb.adoah.dev
+            secretName: qbittorrent-tls
+    persistence:
+      gluetun-servers:
+        type: emptyDir
+        advancedMounts:
+          qbittorrent:
+            gluetun-servers-update:
+              - path: /gluetun
+            gluetun:
+              - path: /gluetun
+      config:
+        existingClaim: qbittorrent-config
+        advancedMounts:
+          qbittorrent:
+            seed-config:
+              - path: /config
+            app:
+              - path: /config
+      seed:
+        type: configMap
+        name: qbittorrent-seed
+        advancedMounts:
+          qbittorrent:
+            seed-config:
+              - path: /seed
+                readOnly: true
+      media:
+        existingClaim: vpn-claim-fs
+        advancedMounts:
+          qbittorrent:
+            app:
+              - path: /media

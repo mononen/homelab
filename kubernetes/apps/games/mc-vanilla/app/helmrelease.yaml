@@ -1,0 +1,71 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mc-vanilla
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: minecraft
+      version: 5.3.1
+      sourceRef:
+        kind: HelmRepository
+        name: minecraft-server-charts
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    # Owner keeps the server stopped (old cluster was 0/0); scale up on demand.
+    replicaCount: 0
+    extraEnv:
+      PAPER_BUILD: "356"
+    minecraftServer:
+      eula: "TRUE"
+      # PaperMC v2 download API is gone (410); pin the build the world last ran on.
+      version: "1.19.3"
+      type: "PAPER"
+      difficulty: normal
+      ops: adoah
+      maxPlayers: 100
+      maxWorldSize: 100000
+      allowNether: true
+      announcePlayerAchievements: true
+      enableCommandBlock: true
+      forcegameMode: false
+      generateStructures: true
+      hardcore: false
+      maxBuildHeight: 256
+      maxTickTime: 60000
+      spawnAnimals: true
+      spawnMonsters: true
+      spawnNPCs: true
+      spawnProtection: 16
+      viewDistance: 10
+      levelSeed: "5662255238676129291"
+      gameMode: survival
+      motd: "Idunno, some server hosted by someone."
+      pvp: true
+      serviceType: ClusterIP
+    podSecurityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      runAsNonRoot: true
+      fsGroup: 1000
+      fsGroupChangePolicy: OnRootMismatch
+      seccompProfile:
+        type: RuntimeDefault
+    persistence:
+      dataDir:
+        enabled: true
+        existingClaim: mc-vanilla-claim
+    resources:
+      requests:
+        cpu: 500m
+        memory: 1250Mi
+      limits:
+        memory: 6000Mi

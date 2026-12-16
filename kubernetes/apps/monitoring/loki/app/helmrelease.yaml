@@ -1,0 +1,167 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: loki
+spec:
+  interval: 1h
+  timeout: 15m
+  chart:
+    spec:
+      chart: loki
+      version: 6.55.0
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    deploymentMode: SimpleScalable
+    # Cluster label on the self-metrics ServiceMonitors (Mimir HA tracker keys on it).
+    clusterLabelOverride: homelab-talos
+
+    global:
+      # S3 credentials of RGW user `loki` from ./secret.sops.yaml, expanded into
+      # the config by -config.expand-env=true.
+      extraArgs:
+        - -config.expand-env=true
+      extraEnvFrom:
+        - secretRef:
+            name: loki-s3
+
+    loki:
+      # Multi-tenant as on the old cluster: every stream written since 2022 lives
+      # under tenant `cluster`. Alloy pushes and Grafana queries with
+      # `X-Scope-OrgID: cluster` (no gateway basic auth, ingress is internal only).
+      auth_enabled: true
+
+      # The 2022-01-11 period is the old cluster's schema verbatim (boltdb-shipper
+      # v12) so the existing chunks/index in S3 stay readable; new data switches to
+      # tsdb v13 from 2026-11-02.
+      schemaConfig:
+        configs:
+          - from: "2022-01-11"
+            store: boltdb-shipper
+            object_store: s3
+            schema: v12
+            index:
+              prefix: loki_index_
+              period: 24h
+          - from: "2026-11-02"
+            store: tsdb
+            object_store: s3
+            schema: v13
+            index:
+              prefix: index_
+              period: 24h
+
+      storage:
+        type: s3
+        bucketNames:
+          chunks: chunks
+          ruler: ruler
+          admin: admin-bucket
+        s3:
+          endpoint: 10.10.32.1:7480
+          accessKeyId: $${AWS_ACCESS_KEY_ID}
+          secretAccessKey: $${AWS_SECRET_ACCESS_KEY}
+          insecure: true
+          s3ForcePathStyle: true
+
+      limits_config:
+        retention_period: 180d
+        allow_structured_metadata: true
+        volume_enabled: true
+
+      compactor:
+        retention_enabled: true
+        delete_request_store: s3
+        compaction_interval: 10m
+        retention_delete_delay: 30m
+
+    write:
+      replicas: 2
+      resources:
+        requests:
+          cpu: 100m
+          memory: 512Mi
+      persistence:
+        # Never let helm uninstall / scale-down delete the re-attached PVCs.
+        enableStatefulSetAutoDeletePVC: false
+        size: 50Gi
+        storageClass: ceph-rbd
+
+    read:
+      replicas: 2
+      resources:
+        requests:
+          cpu: 50m
+          memory: 192Mi
+
+    backend:
+      replicas: 2
+      resources:
+        requests:
+          cpu: 50m
+          memory: 256Mi
+      persistence:
+        # Chart default is true (whenDeleted/whenScaled: Delete): it deleted the
+        # re-attached PVCs once already. PVs are Retain, but keep the claims.
+        enableStatefulSetAutoDeletePVC: false
+        size: 100Gi
+        storageClass: ceph-rbd
+
+    sidecar:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 128Mi
+
+    gateway:
+      replicas: 1
+      verboseLogging: false
+      resources:
+        requests:
+          cpu: 50m
+          memory: 64Mi
+      ingress:
+        enabled: true
+        ingressClassName: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+        hosts:
+          - host: loki.${SECRET_DOMAIN}
+            paths:
+              - path: /
+                pathType: Prefix
+        tls:
+          - secretName: loki-tls
+            hosts:
+              - loki.${SECRET_DOMAIN}
+
+    # The old cluster ran without memcached; the chart default chunks cache alone
+    # requests 8Gi.
+    chunksCache:
+      enabled: false
+    resultsCache:
+      enabled: false
+
+    monitoring:
+      dashboards:
+        enabled: true
+      serviceMonitor:
+        enabled: true
+      selfMonitoring:
+        enabled: false
+        grafanaAgent:
+          installOperator: false
+
+    lokiCanary:
+      enabled: false
+    test:
+      enabled: false

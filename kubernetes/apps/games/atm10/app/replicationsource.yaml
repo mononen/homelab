@@ -1,0 +1,21 @@
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: atm10-claim
+spec:
+  sourcePVC: atm10-claim
+  trigger:
+    schedule: "43 */6 * * *"
+  restic:
+    repository: atm10-claim-volsync-restic
+    copyMethod: Snapshot
+    volumeSnapshotClassName: csi-rbd-snapclass
+    storageClassName: ceph-rbd-volsync
+    accessModes: ["ReadWriteOnce"]
+    cacheStorageClassName: ceph-rbd-volsync
+    cacheAccessModes: ["ReadWriteOnce"]
+    cacheCapacity: 1Gi
+    pruneIntervalDays: 7
+    retain:
+      daily: 7

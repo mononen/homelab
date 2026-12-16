@@ -1,0 +1,11 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./secret.sops.yaml
+  - ./secret-omniview.sops.yaml
+  - ./rbac.yaml
+  - ./pvc-ci-cache.yaml
+  - ./ocirepository.yaml
+  - ./helmrelease-homelab.yaml
+  - ./helmrelease-omniview.yaml

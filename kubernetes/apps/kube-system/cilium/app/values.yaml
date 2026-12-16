@@ -1,0 +1,66 @@
+---
+# Shared by kubernetes/bootstrap/helmfile.yaml and the Flux HelmRelease (configMapGenerator).
+ipam:
+  mode: kubernetes
+kubeProxyReplacement: true
+# Socket LB only in the host namespace: the Tailscale operator proxies DNAT to ClusterIPs
+# inside their pod netns, which socket LB bypasses (tailscale.com kubernetes-operator compatibility).
+socketLB:
+  hostNamespaceOnly: true
+# KubePrism (Talos) local apiserver load balancer
+k8sServiceHost: localhost
+k8sServicePort: 7445
+routingMode: native
+ipv4NativeRoutingCIDR: 10.44.0.0/16
+autoDirectNodeRoutes: true
+bpf:
+  masquerade: true
+  # Talos forwardKubeDNSToHost (enabled in the machine config) does not work with
+  # eBPF host routing; legacy host routing keeps CoreDNS -> host DNS working.
+  hostLegacyRouting: true
+l2announcements:
+  enabled: true
+externalIPs:
+  enabled: true
+# Talos: VLAN 33 = eth0 (node/LB traffic), VLAN 10 = eth1 (Ceph, on-link 10.10.0.0/16).
+# eth1 is listed so pod traffic to Ceph/RGW leaves masqueraded to the node's 10.10.33.x.
+devices:
+  - eth0
+  - eth1
+securityContext:
+  capabilities:
+    ciliumAgent:
+      - CHOWN
+      - KILL
+      - NET_ADMIN
+      - NET_RAW
+      - IPC_LOCK
+      - SYS_ADMIN
+      - SYS_RESOURCE
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    cleanCiliumState:
+      - NET_ADMIN
+      - SYS_ADMIN
+      - SYS_RESOURCE
+cgroup:
+  autoMount:
+    enabled: false
+  hostRoot: /sys/fs/cgroup
+hubble:
+  enabled: true
+  relay:
+    enabled: true
+    rollOutPods: true
+  ui:
+    enabled: true
+    rollOutPods: true
+operator:
+  replicas: 2
+  rollOutPods: true
+rollOutCiliumPods: true
+k8sClientRateLimit:
+  qps: 50
+  burst: 200

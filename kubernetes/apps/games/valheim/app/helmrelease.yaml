@@ -1,0 +1,66 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: valheim
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: valheim
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      valheim:
+        # Owner keeps the server stopped (old cluster was 0/0); scale up on demand.
+        replicas: 0
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: ghcr.io/lloesche/valheim-server
+              tag: latest@sha256:fde7829b12d39203e155b6209689b70234f8a27d12c4d48baf890cc2ae2c2df3
+            env:
+              TZ: America/New_York
+              SERVER_NAME: My Server
+              SERVER_PORT: "2456"
+              WORLD_NAME: Dedicated
+              SERVER_PUBLIC: "1"
+              UPDATE_INTERVAL: "10800"
+            envFrom:
+              - secretRef:
+                  name: valheim-secret
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1250Mi
+              limits:
+                cpu: 4000m
+                memory: 6000Mi
+    service:
+      app:
+        type: LoadBalancer
+        externalTrafficPolicy: Cluster
+        annotations:
+          lbipam.cilium.io/ips: 10.33.0.204
+        ports:
+          valheim-1:
+            port: 2456
+            protocol: UDP
+          valheim-2:
+            port: 2457
+            protocol: UDP
+          valheim-3:
+            port: 2458
+            protocol: UDP
+    persistence:
+      config:
+        existingClaim: valheim-claim
+        globalMounts:
+          - path: /config

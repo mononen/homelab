@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: prd-db-cluster
+  namespace: flux-system
+spec:
+  targetNamespace: production
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: prd-db-cluster
+  dependsOn:
+    - name: stackgres-operator
+    - name: ceph-csi-rbd
+  path: ./kubernetes/apps/production/prd-db-cluster/app
+  # Never delete a database because a file moved.
+  prune: false
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  # SGCluster has no kstatus-compatible Ready condition; health is checked by hand.
+  wait: false
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m

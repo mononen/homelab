@@ -1,0 +1,21 @@
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: aurral-config
+spec:
+  sourcePVC: aurral-config
+  trigger:
+    schedule: "47 */6 * * *"
+  restic:
+    repository: aurral-config-volsync-restic
+    copyMethod: Snapshot
+    volumeSnapshotClassName: csi-rbd-snapclass
+    storageClassName: ceph-rbd-volsync
+    accessModes: ["ReadWriteOnce"]
+    cacheStorageClassName: ceph-rbd-volsync
+    cacheAccessModes: ["ReadWriteOnce"]
+    cacheCapacity: 1Gi
+    pruneIntervalDays: 7
+    retain:
+      daily: 7

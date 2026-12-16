@@ -1,0 +1,171 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: bastion-telemetry
+spec:
+  secretName: bastion-telemetry-tls
+  issuerRef:
+    name: letsencrypt-production
+    kind: ClusterIssuer
+  dnsNames:
+    - bastion.${SECRET_DOMAIN}
+    - telemetry.${SECRET_DOMAIN}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bastion-traces
+spec:
+  ingressClassName: internal
+  rules:
+    - host: bastion.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /v1/traces
+            pathType: Exact
+            backend:
+              service:
+                name: alloy
+                port:
+                  number: 4318
+    - host: telemetry.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /v1/traces
+            pathType: Exact
+            backend:
+              service:
+                name: alloy
+                port:
+                  number: 4318
+  tls:
+    - secretName: bastion-telemetry-tls
+      hosts:
+        - bastion.${SECRET_DOMAIN}
+        - telemetry.${SECRET_DOMAIN}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bastion-loki
+spec:
+  ingressClassName: internal
+  rules:
+    - host: bastion.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /loki/api/v1/push
+            pathType: Exact
+            backend:
+              service:
+                name: loki-gateway
+                port:
+                  number: 80
+          - path: /otlp/v1/logs
+            pathType: Exact
+            backend:
+              service:
+                name: loki-gateway
+                port:
+                  number: 80
+    - host: telemetry.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /loki/api/v1/push
+            pathType: Exact
+            backend:
+              service:
+                name: loki-gateway
+                port:
+                  number: 80
+          - path: /otlp/v1/logs
+            pathType: Exact
+            backend:
+              service:
+                name: loki-gateway
+                port:
+                  number: 80
+  tls:
+    - secretName: bastion-telemetry-tls
+      hosts:
+        - bastion.${SECRET_DOMAIN}
+        - telemetry.${SECRET_DOMAIN}
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: loki-otlp-logs
+spec:
+  replacePath:
+    path: /otlp/v1/logs
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bastion-otlp-logs
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: monitoring-loki-otlp-logs@kubernetescrd
+spec:
+  ingressClassName: internal
+  rules:
+    - host: bastion.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /v1/logs
+            pathType: Exact
+            backend:
+              service:
+                name: loki-gateway
+                port:
+                  number: 80
+    - host: telemetry.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /v1/logs
+            pathType: Exact
+            backend:
+              service:
+                name: loki-gateway
+                port:
+                  number: 80
+  tls:
+    - secretName: bastion-telemetry-tls
+      hosts:
+        - bastion.${SECRET_DOMAIN}
+        - telemetry.${SECRET_DOMAIN}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bastion-mimir
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: monitoring-mimir-basic-auth@kubernetescrd
+spec:
+  ingressClassName: internal
+  rules:
+    - host: bastion.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /api/v1/push
+            pathType: Exact
+            backend:
+              service:
+                name: mimir-gateway
+                port:
+                  number: 80
+    - host: telemetry.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /api/v1/push
+            pathType: Exact
+            backend:
+              service:
+                name: mimir-gateway
+                port:
+                  number: 80
+  tls:
+    - secretName: bastion-telemetry-tls
+      hosts:
+        - bastion.${SECRET_DOMAIN}
+        - telemetry.${SECRET_DOMAIN}

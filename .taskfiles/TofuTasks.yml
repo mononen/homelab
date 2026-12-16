@@ -1,0 +1,71 @@
+---
+version: "3"
+
+# sops 3.11 `exec-env` takes the command as ONE argument (the `--` form fails).
+# Paths are inlined per command: file-level vars are resolved before CLI ROOT= is visible.
+
+tasks:
+  init:
+    desc: tofu init (ROOT=proxmox|cloudflare)
+    requires: { vars: [ROOT] }
+    preconditions: &rootpre
+      - sh: '[[ "{{.ROOT}}" =~ ^(proxmox|cloudflare)$ ]]'
+        msg: "ROOT must be proxmox or cloudflare"
+      - sh: test -d {{.INFRA_DIR}}/tofu/{{.ROOT}}
+        msg: "infrastructure/tofu/{{.ROOT}} does not exist"
+      - sh: test -f {{.INFRA_DIR}}/tofu/{{.ROOT}}/secrets.sops.env
+        msg: "infrastructure/tofu/{{.ROOT}}/secrets.sops.env does not exist"
+    cmds:
+      - >-
+        sops exec-env {{.INFRA_DIR}}/tofu/{{.ROOT}}/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/{{.ROOT}} init {{.CLI_ARGS}}'
+
+  plan:
+    desc: tofu plan (ROOT=proxmox|cloudflare)
+    requires: { vars: [ROOT] }
+    preconditions: *rootpre
+    cmds:
+      - >-
+        sops exec-env {{.INFRA_DIR}}/tofu/{{.ROOT}}/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/{{.ROOT}} plan {{.CLI_ARGS}}'
+
+  apply:
+    desc: tofu plan + destructive-change guard + apply (ROOT=..., ALLOW_DESTRUCTIVE=1 to bypass guard)
+    requires: { vars: [ROOT] }
+    preconditions: *rootpre
+    vars:
+      PLAN: /tmp/plan.bin
+    cmds:
+      - |
+        set -uo pipefail
+        # task's shell runs with errexit: capture plan's -detailed-exitcode (2 = changes) without aborting.
+        rc=0
+        sops exec-env {{.INFRA_DIR}}/tofu/{{.ROOT}}/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/{{.ROOT}} plan -detailed-exitcode -out={{.PLAN}} {{.CLI_ARGS}}' || rc=$?
+        if [ "$rc" -eq 0 ]; then echo "No changes."; exit 0; fi
+        if [ "$rc" -ne 2 ]; then echo "tofu plan failed (exit $rc)"; exit "$rc"; fi
+        json=$(sops exec-env {{.INFRA_DIR}}/tofu/{{.ROOT}}/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/{{.ROOT}} show -json {{.PLAN}}')
+        if ! echo "$json" | jq -e '[.resource_changes[] | select(.type|test("^(proxmox_virtual_environment_vm|talos_)")) | select(.change.actions|index("delete"))] | length == 0' >/dev/null; then
+          echo "GUARD: plan deletes/replaces VM or talos resources:"
+          echo "$json" | jq -r '.resource_changes[] | select(.type|test("^(proxmox_virtual_environment_vm|talos_)")) | select(.change.actions|index("delete")) | "  \(.address): \(.change.actions|join(","))"'
+          if [ "${ALLOW_DESTRUCTIVE:-0}" != "1" ]; then
+            echo "Aborting. Re-run with ALLOW_DESTRUCTIVE=1 to proceed."
+            exit 1
+          fi
+          echo "ALLOW_DESTRUCTIVE=1 set; continuing."
+        fi
+        sops exec-env {{.INFRA_DIR}}/tofu/{{.ROOT}}/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/{{.ROOT}} apply {{.PLAN}}'
+
+  destroy:
+    desc: tofu destroy (ROOT=proxmox|cloudflare); prevent_destroy blocks VM/talos resources
+    requires: { vars: [ROOT] }
+    preconditions: *rootpre
+    prompt: Destroy resources in infrastructure/tofu/{{.ROOT}}?
+    cmds:
+      - >-
+        sops exec-env {{.INFRA_DIR}}/tofu/{{.ROOT}}/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/{{.ROOT}} destroy {{.CLI_ARGS}}'
+
+  output:
+    desc: tofu output (ROOT=..., CLI_ARGS passed through)
+    requires: { vars: [ROOT] }
+    preconditions: *rootpre
+    cmds:
+      - >-
+        sops exec-env {{.INFRA_DIR}}/tofu/{{.ROOT}}/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/{{.ROOT}} output {{.CLI_ARGS}}'

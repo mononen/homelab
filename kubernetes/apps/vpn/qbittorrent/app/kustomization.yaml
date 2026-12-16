@@ -1,0 +1,22 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./ocirepository.yaml
+  - ./helmrelease.yaml
+  - ./pvc.yaml
+  - ./secret.sops.yaml
+  - ./secret-vpn.sops.yaml
+  - ./replicationsource.yaml
+  - ./volsync-secret.sops.yaml
+# Seed qBittorrent.conf + script for an empty config PVC. Flux substitution is disabled: the
+# script holds shell $vars.
+generatorOptions:
+  disableNameSuffixHash: true
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+configMapGenerator:
+  - name: qbittorrent-seed
+    files:
+      - ./resources/qBittorrent.conf
+      - ./resources/seed-config.sh

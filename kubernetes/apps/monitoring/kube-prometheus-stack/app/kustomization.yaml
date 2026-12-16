@@ -1,0 +1,49 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./secret-admin.sops.yaml
+  - ./secret-google-oauth.sops.yaml
+  - ./secret-db.sops.yaml
+  - ./helmrelease.yaml
+  - ./replicationsource.yaml
+  - ./volsync-secret.sops.yaml
+# Dashboards that only existed in the old Grafana database (exported 2026-10-30), loaded by the
+# Grafana dashboard sidecar. Flux substitution is disabled for them: the JSON holds Grafana ${vars}.
+generatorOptions:
+  disableNameSuffixHash: true
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+configMapGenerator:
+  - name: grafana-dashboards-kubernetes
+    files:
+      - ./dashboards/lens-pod.json
+      - ./dashboards/lens-pods.json
+      - ./dashboards/node-exporter-full.json
+    options:
+      annotations:
+        grafana_folder: Kubernetes
+  - name: grafana-dashboards-infrastructure
+    files:
+      - ./dashboards/ceph-cluster.json
+      - ./dashboards/proxmox-1.json
+      - ./dashboards/proxmox-via-prometheus.json
+    options:
+      annotations:
+        grafana_folder: Infrastructure
+  - name: grafana-dashboards-databases
+    files:
+      - ./dashboards/postgres-overview.json
+      - ./dashboards/postgresql-database.json
+    options:
+      annotations:
+        grafana_folder: Databases
+  - name: grafana-dashboards-media
+    files:
+      - ./dashboards/radarr-v3.json
+      - ./dashboards/sonarr-v3.json
+    options:
+      annotations:
+        grafana_folder: Media

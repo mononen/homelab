@@ -1,0 +1,10 @@
+---
+# The app itself is deployed by CI (omniviewdev/marketplace, .github/workflows/homelab.yml:
+# `helm upgrade --install omniview-marketplace .ci/chart -n omniview`). Flux keeps only the secrets it reads.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ./secret.sops.yaml
+  - ./secret-db.sops.yaml
+  - ./secret-tunnel.sops.yaml
+  - ./secret-harbor-pull.sops.yaml

@@ -1,0 +1,144 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: immich
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: immich
+  # first install pulls the multi-GB CUDA machine-learning image
+  timeout: 20m
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    # shared by server and machine-learning
+    controllers:
+      main:
+        containers:
+          main:
+            # keep in step with the DB schema (old cluster ran v3.3.3)
+            image:
+              tag: v3.3.3
+            env:
+              TZ: ${TIMEZONE}
+              REDIS_HOSTNAME: redis.storage.svc.cluster.local
+              REDIS_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-secret
+                    key: REDIS_PASSWORD
+              DB_HOSTNAME: prd-db-cluster.production
+              DB_USERNAME: immich
+              DB_DATABASE_NAME: immich
+              DB_VECTOR_EXTENSION: pgvector
+              DB_PASSWORD:
+                valueFrom:
+                  secretKeyRef:
+                    name: immich-db
+                    key: password
+    immich:
+      metrics:
+        enabled: true
+      persistence:
+        library:
+          existingClaim: immich-photos-claim
+    server:
+      controllers:
+        main:
+          replicas: 2
+          containers:
+            main:
+              env:
+                # asset paths in the DB point at the pre-/data upload location
+                IMMICH_MEDIA_LOCATION: /usr/src/app/upload
+              resources:
+                requests:
+                  cpu: 2000m
+                  memory: 2Gi
+                limits:
+                  cpu: 3000m
+                  memory: 4Gi
+      persistence:
+        data:
+          # chart mounts the library at /data; schema wants existingClaim on the override
+          existingClaim: immich-photos-claim
+          globalMounts:
+            - path: /usr/src/app/upload
+        external:
+          existingClaim: photos-ro-claim
+          globalMounts:
+            - path: /external
+              readOnly: true
+      ingress:
+        main:
+          enabled: true
+          className: internal
+          annotations:
+            cert-manager.io/cluster-issuer: letsencrypt-production
+          hosts:
+            - host: immich.adoah.dev
+              paths:
+                - path: /
+                  service:
+                    identifier: main
+                    port: http
+          tls:
+            - hosts:
+                - immich.adoah.dev
+              secretName: immich-tls
+        external:
+          enabled: true
+          className: external
+          annotations:
+            cert-manager.io/cluster-issuer: letsencrypt-production
+          hosts:
+            - host: photos.mononen.dev
+              paths:
+                - path: /
+                  service:
+                    identifier: main
+                    port: http
+            - host: photos.adoah.dev
+              paths:
+                - path: /
+                  service:
+                    identifier: main
+                    port: http
+          tls:
+            - hosts:
+                - photos.mononen.dev
+              secretName: immich-public-tls
+            - hosts:
+                - photos.adoah.dev
+              secretName: immich-public-adoah-tls
+    machine-learning:
+      controllers:
+        main:
+          replicas: 1
+          pod:
+            runtimeClassName: nvidia
+            nodeSelector:
+              nvidia.com/gpu: RTX4000
+          containers:
+            main:
+              image:
+                tag: v3.3.3-cuda
+              resources:
+                requests:
+                  cpu: 1000m
+                  memory: 2Gi
+                limits:
+                  cpu: 3000m
+                  memory: 5Gi
+                  nvidia.com/gpu: 1
+      persistence:
+        cache:
+          type: persistentVolumeClaim
+          existingClaim: ml-ssd-cache-claim

@@ -1,0 +1,25 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: vaultwarden
+  namespace: flux-system
+spec:
+  targetNamespace: default
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: vaultwarden
+  dependsOn:
+    - name: ceph-csi-rbd
+    - name: volsync
+    - name: traefik-internal
+    - name: cert-manager-issuers
+  path: ./kubernetes/apps/default/vaultwarden/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m

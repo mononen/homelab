@@ -1,0 +1,87 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: traefik-external
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: traefik
+      version: 42.2.0
+      sourceRef:
+        kind: HelmRepository
+        name: traefik
+  # CRDs are owned by traefik-internal.
+  install:
+    crds: Skip
+    remediation:
+      retries: -1
+  upgrade:
+    crds: Skip
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: traefik-external
+    deployment:
+      replicas: 2
+    podDisruptionBudget:
+      enabled: true
+      maxUnavailable: 1
+    topologySpreadConstraints:
+      - maxSkew: 1
+        topologyKey: kubernetes.io/hostname
+        whenUnsatisfiable: DoNotSchedule
+        labelSelector:
+          matchLabels:
+            app.kubernetes.io/name: traefik
+            app.kubernetes.io/instance: traefik-external-network
+    ingressClass:
+      enabled: true
+      isDefaultClass: false
+      name: external
+    providers:
+      kubernetesCRD:
+        enabled: true
+        ingressClass: external
+      kubernetesIngress:
+        enabled: true
+        ingressClass: external
+        # Ingress status = tunnel hostname, so external-dns writes proxied CNAMEs to the
+        # tunnel instead of A records with the (non-routable) ClusterIP.
+        publishedService:
+          enabled: false
+        ingressEndpoint:
+          hostname: ${CLOUDFLARE_TUNNEL_ID}.cfargotunnel.com
+    additionalArguments:
+      - --serversTransport.insecureSkipVerify=true
+    ports:
+      # Ingress routers attach to the asDefault entrypoints only (otherwise also metrics/traefik).
+      web:
+        asDefault: true
+        forwardedHeaders:
+          trustedIPs:
+            - ${CLUSTER_CIDR}
+      # Reached only through cloudflared (tunnel origin https://traefik-external.network.svc.cluster.local:443).
+      websecure:
+        asDefault: true
+        http:
+          middlewares:
+            - network-hsts@kubernetescrd
+        # The TCP peer is always a cloudflared pod (pod CIDR): keep its X-Forwarded-* (real client IP).
+        forwardedHeaders:
+          trustedIPs:
+            - ${CLUSTER_CIDR}
+        transport:
+          respondingTimeouts:
+            readTimeout: 0
+    service:
+      spec:
+        type: ClusterIP
+    metrics:
+      prometheus:
+        service:
+          enabled: true
+        serviceMonitor:
+          enabled: true

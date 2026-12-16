@@ -1,0 +1,55 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: k8s-gateway
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: k8s-gateway
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: k8s-gateway
+    replicaCount: 2
+    service:
+      # DNS_LB_IP (moved from the old cluster at the Phase 6 cutover, 2026-10-31). Pi-hole forwards adoah.dev here.
+      annotations:
+        lbipam.cilium.io/ips: 10.33.0.200
+    servers:
+      - zones:
+          - zone: adoah.dev.
+            use_tcp: true
+        port: 53
+        plugins:
+          - name: errors
+          - name: health
+            configBlock: |-
+              lameduck 10s
+          - name: ready
+          - name: k8s_gateway
+            parameters: adoah.dev
+            configBlock: |-
+              resources Ingress Service
+              ingressClasses internal
+              ttl 30
+              fallthrough
+          # Names this cluster does not serve go to public DNS. Never forward to Pi-hole (it forwards
+          # adoah.dev here: loop).
+          - name: forward
+            parameters: . 1.1.1.1 1.0.0.1
+            configBlock: |-
+              policy sequential
+          - name: prometheus
+            parameters: 0.0.0.0:9153
+          - name: cache
+            parameters: 30
+          - name: loop
+          - name: reload
+          - name: loadbalance

@@ -1,0 +1,30 @@
+---
+# Aurral /config: database, settings, users, jobs, image cache, yt-dlp updates.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: aurral-config
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ceph-rbd
+  resources:
+    requests:
+      storage: 5Gi
+---
+# Aurral download staging (/config/_staging): Usenet releases and yt-dlp files before import.
+# Aurral hardcodes it under /config; one 4.4 GB Usenet release filled the 5Gi config volume and
+# stopped every download. Transient data: no VolSync.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: aurral-staging
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ceph-rbd
+  resources:
+    requests:
+      storage: 50Gi

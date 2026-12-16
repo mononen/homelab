@@ -1,0 +1,65 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: pyroscope
+spec:
+  releaseName: pyroscope
+  interval: 1h
+  timeout: 10m
+  chart:
+    spec:
+      chart: pyroscope
+      version: 2.4.3
+      sourceRef:
+        kind: HelmRepository
+        name: grafana-pyroscope
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    alloy:
+      enabled: false
+    architecture:
+      microservices:
+        enabled: false
+      storage:
+        v1: false
+        v2: true
+    pyroscope:
+      replicaCount: 1
+      extraArgs:
+        config.expand-env: "true"
+        retention-period: 168h
+        log.level: info
+      # Provision separately: Secret monitoring/pyroscope-s3 with keys
+      # AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY for the RGW pyroscope bucket.
+      extraEnvFrom:
+        - secretRef:
+            name: pyroscope-s3
+      structuredConfig:
+        multitenancy_enabled: false
+        storage:
+          backend: s3
+          s3:
+            bucket_name: pyroscope
+            endpoint: 10.10.32.1:7480
+            insecure: true
+            access_key_id: $${AWS_ACCESS_KEY_ID}
+            secret_access_key: $${AWS_SECRET_ACCESS_KEY}
+      persistence:
+        enabled: true
+        storageClassName: ceph-rbd
+        size: 20Gi
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+        limits:
+          memory: 1Gi
+    serviceMonitor:
+      enabled: true

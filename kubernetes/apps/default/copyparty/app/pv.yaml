@@ -1,0 +1,97 @@
+# Static CephFS shares of copyparty (namespace default), re-created from the old cluster
+# (cluster/apps/default/copyparty/pv.yaml) with the new ceph-csi secret. Retain + prune disabled.
+# CephFS: no VolSync ReplicationSource.
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: media-cephfs-default
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 100T
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: media-claim-fs
+    namespace: default
+  csi:
+    driver: cephfs.csi.ceph.com
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi
+    volumeAttributes:
+      clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+      fsName: fs
+      rootPath: /media
+      staticVolume: "true"
+    volumeHandle: media-cephfs-default
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: media-claim-fs
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100T
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+  volumeName: media-cephfs-default
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: downloads-ssdfs-default
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 1T
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: download-claim-ssdfs
+    namespace: default
+  csi:
+    driver: cephfs.csi.ceph.com
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi
+    volumeAttributes:
+      clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+      fsName: ssd-fs
+      rootPath: /downloads
+      staticVolume: "true"
+    volumeHandle: downloads-ssdfs-default
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: download-claim-ssdfs
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1T
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+  volumeName: downloads-ssdfs-default

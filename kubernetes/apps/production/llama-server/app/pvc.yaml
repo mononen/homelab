@@ -1,0 +1,12 @@
+---
+# llama.cpp model cache (LLAMA_CACHE). Re-downloadable from Hugging Face: no VolSync.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: llama-server-model-cache
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ceph-rbd
+  resources:
+    requests:
+      storage: 120Gi

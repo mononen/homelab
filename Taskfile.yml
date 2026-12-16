@@ -1,0 +1,24 @@
+---
+version: "3"
+
+vars:
+  PROJECT_DIR:
+    sh: "git rev-parse --show-toplevel"
+  KUBERNETES_DIR: "{{.PROJECT_DIR}}/kubernetes"
+  INFRA_DIR: "{{.PROJECT_DIR}}/infrastructure"
+  SCRIPTS_DIR: "{{.PROJECT_DIR}}/scripts"
+
+env:
+  SOPS_AGE_KEY_FILE: "{{.SOPS_AGE_KEY_FILE | default (print .HOME \"/.config/sops/age/keys.txt\")}}"
+
+includes:
+  tofu: .taskfiles/TofuTasks.yml
+  talos: .taskfiles/TalosTasks.yml
+  flux: .taskfiles/FluxTasks.yml
+  cloudflare: .taskfiles/CloudflareTasks.yml
+
+tasks:
+  default:
+    silent: true
+    cmds:
+      - task --list

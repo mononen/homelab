@@ -1,0 +1,23 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: omniview-update-service
+  namespace: flux-system
+spec:
+  targetNamespace: omniview
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: omniview-update-service
+  dependsOn:
+    - name: traefik-internal
+    - name: cert-manager-issuers
+  path: ./kubernetes/apps/omniview/omniview-update-service/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 5m

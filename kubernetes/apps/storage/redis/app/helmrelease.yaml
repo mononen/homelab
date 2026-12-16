@@ -1,0 +1,85 @@
+---
+# Replaces dandydev/redis-ha (no auth, HAProxy). Single redis, cache/queue only (harbor, immich,
+# inventree); clients use redis.storage.svc.cluster.local:6379 with REDIS_PASSWORD from
+# ./secret.sops.yaml (copy the value into each client's own sops secret).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: redis
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: redis
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      redis:
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: docker.io/library/redis
+              tag: 7.4.12-alpine
+            command: ["sh", "-c"]
+            args:
+              - >-
+                exec redis-server --requirepass "$${REDIS_PASSWORD}"
+                --maxmemory 1gb --maxmemory-policy noeviction
+                --save "" --appendonly no
+            envFrom:
+              - secretRef:
+                  name: redis-secret
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: 6379
+                  periodSeconds: 10
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  exec:
+                    command: ["sh", "-c", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
+                  periodSeconds: 10
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+            resources:
+              requests:
+                cpu: 50m
+                memory: 128Mi
+              limits:
+                memory: 1280Mi
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        ports:
+          redis:
+            port: 6379
+    persistence:
+      data:
+        type: emptyDir
+        globalMounts:
+          - path: /data

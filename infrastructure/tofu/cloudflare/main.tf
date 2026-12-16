@@ -1,0 +1,181 @@
+data "cloudflare_zone" "this" {
+  for_each = var.zone_names
+
+  filter = {
+    name = each.key
+    account = {
+      id = var.account_id
+    }
+  }
+}
+
+locals {
+  zone_ids     = { for name, z in data.cloudflare_zone.this : name => z.zone_id }
+  tunnel_cname = "${cloudflare_zero_trust_tunnel_cloudflared.homelab.id}.cfargotunnel.com"
+  zone_settings = {
+    ssl              = "strict"
+    min_tls_version  = "1.2"
+    always_use_https = "on"
+    # Rocket Loader rewrites <script> tags and drops CSP nonces: Pocket ID (SvelteKit) renders blank.
+    rocket_loader = "off"
+  }
+  zone_setting_pairs = {
+    for pair in setproduct(var.zone_names, keys(local.zone_settings)) :
+    "${pair[0]}/${pair[1]}" => { zone = pair[0], setting = pair[1], value = local.zone_settings[pair[1]] }
+    if !contains(var.unmanaged_zone_settings, "${pair[0]}/${pair[1]}")
+  }
+}
+
+resource "random_bytes" "tunnel_secret" {
+  length = 32
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared" "homelab" {
+  account_id    = var.account_id
+  name          = "homelab"
+  config_src    = "cloudflare"
+  tunnel_secret = random_bytes.tunnel_secret.base64
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab" {
+  account_id = var.account_id
+  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.homelab.id
+
+  config = {
+    ingress = concat(
+      [{
+        hostname = "updates.omniview.dev"
+        service  = var.tunnel_origin
+        origin_request = {
+          no_tls_verify = true
+        }
+      }],
+      [for name in sort(tolist(var.zone_names)) : {
+        hostname = "*.${name}"
+        service  = var.tunnel_origin
+        origin_request = {
+          no_tls_verify = true
+        }
+      }],
+      [{ service = "http_status:404" }],
+    )
+  }
+}
+
+resource "cloudflare_dns_record" "apex" {
+  zone_id = local.zone_ids[var.apex_zone]
+  name    = var.apex_zone
+  type    = "CNAME"
+  content = local.tunnel_cname
+  proxied = true
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
+resource "cloudflare_dns_record" "www" {
+  zone_id = local.zone_ids[var.apex_zone]
+  name    = "www.${var.apex_zone}"
+  type    = "CNAME"
+  content = var.apex_zone
+  proxied = true
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
+# LAN internal ingress (traefik-internal LB IP), unproxied: Tailscale clients resolve through public
+# DNS and reach 10.33.0.0/16 via the Home-UDM subnet router (phase-6 §14, .plans/lan-public-names.txt).
+resource "cloudflare_dns_record" "internal" {
+  zone_id = local.zone_ids[var.apex_zone]
+  name    = "internal.${var.apex_zone}"
+  type    = "A"
+  content = "10.33.0.201"
+  proxied = false
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
+# Former Tailscale bastion name; now LAN-only like every other public LAN record.
+resource "cloudflare_dns_record" "bastion" {
+  zone_id = local.zone_ids[var.apex_zone]
+  name    = "bastion.${var.apex_zone}"
+  type    = "CNAME"
+  content = "internal.${var.apex_zone}"
+  proxied = false
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
+# Telemetry and Grafana resolve publicly to the Tailscale ingress proxy.
+resource "cloudflare_dns_record" "telemetry" {
+  zone_id = local.zone_ids[var.apex_zone]
+  name    = "telemetry.${var.apex_zone}"
+  type    = "A"
+  content = "100.104.39.50"
+  proxied = false
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
+resource "cloudflare_dns_record" "profiles_telemetry" {
+  zone_id = local.zone_ids[var.apex_zone]
+  name    = "profiles.telemetry.${var.apex_zone}"
+  type    = "A"
+  content = "100.104.39.50"
+  proxied = false
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
+resource "cloudflare_dns_record" "grafana" {
+  zone_id = local.zone_ids[var.apex_zone]
+  name    = "grafana.${var.apex_zone}"
+  type    = "A"
+  content = "100.104.39.50"
+  proxied = false
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
+resource "cloudflare_dns_record" "omniview_updates_origin" {
+  zone_id = local.zone_ids["mononen.dev"]
+  name    = "omniview-updates-origin.mononen.dev"
+  type    = "CNAME"
+  content = local.tunnel_cname
+  proxied = true
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
+resource "cloudflare_dns_record" "update_portal" {
+  zone_id = local.zone_ids[var.apex_zone]
+  name    = "update-portal.${var.apex_zone}"
+  type    = "A"
+  content = "100.104.39.50"
+  proxied = false
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
+resource "cloudflare_zone_setting" "this" {
+  for_each = local.zone_setting_pairs
+
+  zone_id    = local.zone_ids[each.value.zone]
+  setting_id = each.value.setting
+  value      = each.value.value
+}
+
+data "cloudflare_zero_trust_tunnel_cloudflared_token" "homelab" {
+  account_id = var.account_id
+  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.homelab.id
+}
+
+# apex and www already existed (CNAME -> ipv4.adoah.dev); adopt them instead of creating.
+import {
+  to = cloudflare_dns_record.apex
+  id = "dae00e937a27942bd570b1f1982774fd/2a01a8941e014c179d1f90a57431a50b"
+}
+
+import {
+  to = cloudflare_dns_record.www
+  id = "dae00e937a27942bd570b1f1982774fd/3646ab7789e2c323d51f30c089eeb31b"
+}

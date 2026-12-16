@@ -1,0 +1,15 @@
+# See https://toolkit.fluxcd.io/components/source/gitrepositories/#excluding-files
+.github/
+.taskfiles/
+.vscode/
+infrastructure/
+scripts/
+.envrc
+.gitattributes
+.gitignore
+.pre-commit-config.yaml
+.sops.yaml
+.tool-versions
+LICENSE
+README.md
+Taskfile.yml

@@ -1,0 +1,63 @@
+---
+# Runner identities. As on the old cluster, CI deploys its own apps with `helm upgrade --install`:
+# - github-runner (org mononendev): ClusterRole bound cluster-wide (e.g. photosort -> production).
+# - omniview-runner (org omniviewdev): only the namespace omniview; its Role/RoleBinding live in
+#   ../../../omniview/ci-deploy-rbac.yaml (this Kustomization forces every namespaced object into development).
+# Helm keeps release state in Secrets of the target namespace, hence secrets access.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: github-runner
+automountServiceAccountToken: true
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: omniview-runner
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: github-runner-helm-deploy
+rules:
+  - apiGroups: ["", "apps", "batch", "networking.k8s.io", "rbac.authorization.k8s.io"]
+    resources:
+      - configmaps
+      - deployments
+      - daemonsets
+      - statefulsets
+      - replicasets
+      - services
+      - endpoints
+      - ingresses
+      - secrets
+      - serviceaccounts
+      - persistentvolumeclaims
+      - pods
+      - pods/log
+      - jobs
+      - cronjobs
+      - roles
+      - rolebindings
+      - networkpolicies
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["autoscaling"]
+    resources: ["horizontalpodautoscalers"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: github-runner-helm-deploy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: github-runner-helm-deploy
+subjects:
+  - kind: ServiceAccount
+    name: github-runner
+    namespace: development

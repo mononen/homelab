@@ -1,0 +1,129 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: jellyfin
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: jellyfin
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      jellyfin:
+        # single GPU slice + RWO config volume
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: linuxserver/jellyfin
+              tag: 12.1ubu2604-ls51
+            env:
+              TZ: ${TIMEZONE}
+              # NVENC/NVDEC need the "video" capability in addition to compute/utility
+              NVIDIA_DRIVER_CAPABILITIES: all
+            resources:
+              requests:
+                cpu: 100m
+                memory: 2000Mi
+              limits:
+                cpu: 8000m
+                memory: 4000Mi
+                nvidia.com/gpu: 1
+            # linuxserver s6 init starts as root and drops to abc; default caps only (PSA baseline)
+            securityContext:
+              allowPrivilegeEscalation: false
+    defaultPodOptions:
+      runtimeClassName: nvidia
+      nodeSelector:
+        nvidia.com/gpu: RTX4000
+      securityContext:
+        fsGroup: 568
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups:
+          - 1042
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        ports:
+          http:
+            port: 8096
+    ingress:
+      internal:
+        className: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+        hosts:
+          - host: jellyfin.adoah.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - jellyfin.adoah.dev
+            secretName: jellyfin-tls
+      lan-public:
+        # Former Tailscale-bastion names (.plans/lan-public-names.txt): public DNS -> LAN ingress.
+        className: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+          external-dns.home.arpa/lan-public: "true"
+        hosts:
+          - host: jellyfin.mononen.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+          - host: stream.mononen.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - jellyfin.mononen.dev
+              - stream.mononen.dev
+            secretName: jellyfin-mononen-tls
+      external:
+        className: external
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+        hosts:
+          - host: stream.adoah.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - stream.adoah.dev
+            secretName: jellyfin-public-tls
+    persistence:
+      config:
+        existingClaim: jellyfin-claim
+        globalMounts:
+          - path: /config
+      media:
+        existingClaim: media-claim-fs-ro
+        globalMounts:
+          - path: /media
+            readOnly: true
+      transcode:
+        type: emptyDir
+        medium: Memory
+        sizeLimit: 5Gi
+        globalMounts:
+          - path: /transcode

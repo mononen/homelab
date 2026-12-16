@@ -1,0 +1,160 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: llama-server
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: llama-server
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      llama-server:
+        # single GPU slice + RWO model cache: a rolling update would deadlock
+        strategy: Recreate
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/ggml-org/llama.cpp
+              tag: server-cuda-b12855
+            # Router mode: no model on the command line, the models come from the preset file.
+            # llama-server rejects `--flag=value`; every value is its own argument.
+            args:
+              - --host
+              - 0.0.0.0
+              - --port
+              - "8080"
+              - --models-preset
+              - /config/models.ini
+              # The 8 GB RTX 4000 is shared with Immich ML, Jellyfin and other GPU apps: one model in VRAM at a time.
+              - --models-max
+              - "1"
+            env:
+              # Hugging Face downloads of the preset models land on the PVC; model instances inherit this.
+              LLAMA_CACHE: /models
+            probes:
+              liveness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 30
+                  timeoutSeconds: 5
+                  failureThreshold: 5
+              readiness:
+                enabled: true
+                custom: true
+                spec:
+                  httpGet:
+                    path: /health
+                    port: 8080
+                  periodSeconds: 10
+                  timeoutSeconds: 5
+                  failureThreshold: 3
+              startup:
+                enabled: false
+            resources:
+              requests:
+                cpu: "2"
+                # the mmapped model (~20 GB) stays in this cgroup's page cache
+                memory: 24Gi
+              limits:
+                cpu: "12"
+                memory: 30Gi
+                nvidia.com/gpu: 1
+    defaultPodOptions:
+      runtimeClassName: nvidia
+      nodeSelector:
+        nvidia.com/gpu: RTX4000
+    configMaps:
+      models:
+        data:
+          models.ini: |
+            version = 1
+
+            ; Shared defaults for every model (CLI flag names without the leading dashes).
+            [*]
+            ; hide the raw cache entries of the models below from GET /models
+            dedup-cache-models = true
+            jinja = true
+            n-gpu-layers = 99
+            flash-attn = on
+            cache-type-k = q8_0
+            cache-type-v = q8_0
+            parallel = 1
+            ; Text only: -hf also downloads and loads the vision projector (mmproj), which leaves no VRAM headroom.
+            no-mmproj = true
+            ; The default is one thread per host core (16). Above the 12-CPU limit that means CFS throttling:
+            ; 4 tok/s instead of 20 tok/s in the gtd-review bake-off.
+            threads = 11
+
+            ; gtd-review Proposer (docs/MODEL_BAKEOFF.md). Its system prompt is ~15k tokens, so 32k context.
+            [qwen3.6-35b-a3b]
+            hf-repo = ggml-org/Qwen3.6-35B-A3B-GGUF:Q4_K_M
+            load-on-startup = true
+            ctx-size = 32768
+            ; 40 layers, ~0.47 GB of routed experts each: the experts of 5 layers go to VRAM.
+            n-cpu-moe = 35
+
+            [glm-4.7-flash]
+            hf-repo = ggml-org/GLM-4.7-Flash-GGUF:Q4_K
+            ctx-size = 16384
+            ; 47 layers (46 MoE), ~0.38 GB of routed experts each: the experts of 6 layers go to VRAM.
+            n-cpu-moe = 41
+
+            ; Refusal-removed variants (huihui abliteration, Heretic). Same architecture as the stock models;
+            ; the n-cpu-moe values are the stock ones until the VRAM check on each says otherwise.
+            [qwen3.6-35b-a3b-abliterated]
+            hf-repo = mradermacher/Huihui-Qwen3.6-35B-A3B-abliterated-GGUF:Q4_K_M
+            ctx-size = 32768
+            n-cpu-moe = 35
+
+            [glm-4.7-flash-heretic]
+            hf-repo = mradermacher/GLM-4.7-Flash-heretic-i1-GGUF:Q4_K_M
+            ctx-size = 16384
+            n-cpu-moe = 41
+    service:
+      app:
+        ports:
+          http:
+            port: 8080
+    ingress:
+      app:
+        # LAN only, no API key (same exposure as the former ollama ingress).
+        className: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+        hosts:
+          - host: llm.${SECRET_DOMAIN}
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - llm.${SECRET_DOMAIN}
+            secretName: llm-tls
+    persistence:
+      models:
+        existingClaim: llama-server-model-cache
+        globalMounts:
+          - path: /models
+      config:
+        type: configMap
+        identifier: models
+        globalMounts:
+          - path: /config
+            readOnly: true

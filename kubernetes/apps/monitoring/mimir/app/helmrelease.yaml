@@ -1,0 +1,122 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: mimir
+spec:
+  interval: 1h
+  timeout: 15m
+  chart:
+    spec:
+      chart: mimir-distributed
+      version: 6.2.2
+      sourceRef:
+        kind: HelmRepository
+        name: grafana
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    global:
+      # AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY of RGW user `mimir` (./secret.sops.yaml)
+      extraEnvFrom:
+        - secretRef:
+            name: mimir-s3
+    # Classic architecture (ingesters receive pushes directly): the ingester WAL/TSDB on the
+    # re-attached storage-mimir-ingester-N PVCs is replayed and shipped; no Kafka.
+    kafka:
+      enabled: false
+    minio:
+      enabled: false
+    alertmanager:
+      enabled: false
+    # Only needed for zone-aware replication.
+    rollout_operator:
+      enabled: false
+    mimir:
+      structuredConfig:
+        common:
+          storage:
+            backend: s3
+            s3:
+              endpoint: 10.10.32.1:7480
+              insecure: true
+              bucket_lookup_type: path
+              access_key_id: $${AWS_ACCESS_KEY_ID}
+              secret_access_key: $${AWS_SECRET_ACCESS_KEY}
+        blocks_storage:
+          s3:
+            bucket_name: blocksstorage
+        ruler_storage:
+          s3:
+            bucket_name: rulerstorage
+        ingest_storage:
+          enabled: false
+        ingester:
+          push_grpc_method_enabled: true
+        distributor:
+          # Dedupe the Prometheus HA pair (labels cluster / prometheus_replica); KV in memberlist.
+          ha_tracker:
+            enable_ha_tracker: true
+            kvstore:
+              store: memberlist
+        limits:
+          accept_ha_samples: true
+          ha_cluster_label: cluster
+          ha_replica_label: prometheus_replica
+          max_global_series_per_user: 0
+          ingestion_rate: 75000
+        querier:
+          max_concurrent: 16
+    ingester:
+      replicas: 3
+      zoneAwareReplication:
+        enabled: false
+      persistentVolume:
+        storageClass: ceph-rbd
+        size: 25Gi
+    store_gateway:
+      replicas: 1
+      zoneAwareReplication:
+        enabled: false
+      persistentVolume:
+        storageClass: ceph-rbd
+        size: 25Gi
+    compactor:
+      replicas: 1
+      persistentVolume:
+        storageClass: ceph-rbd
+        size: 25Gi
+    metaMonitoring:
+      serviceMonitor:
+        enabled: true
+        # Same value as the Prometheus external label so the HA tracker sees one cluster.
+        clusterLabel: homelab-talos
+    # In-cluster: http://mimir-gateway.monitoring.svc.cluster.local (/api/v1/push, /prometheus), no auth.
+    gateway:
+      replicas: 1
+      resources:
+        requests:
+          cpu: 100m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+      ingress:
+        enabled: true
+        ingressClassName: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+          traefik.ingress.kubernetes.io/router.middlewares: monitoring-mimir-basic-auth@kubernetescrd
+        hosts:
+          - host: metrics.${SECRET_DOMAIN}
+            paths:
+              - path: /
+                pathType: Prefix
+        tls:
+          - secretName: metrics-tls
+            hosts:
+              - metrics.${SECRET_DOMAIN}

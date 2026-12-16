@@ -1,0 +1,15 @@
+---
+# Traefik forward-auth for external ingresses (annotation
+# traefik.ingress.kubernetes.io/router.middlewares: security-oauth2-proxy@kubernetescrd).
+# oauth2-proxy answers "/" with 202 (upstream static://202) when the session cookie is valid,
+# otherwise with the 302 to the Pocket ID login (CSRF cookie on .adoah.dev, callback auth.adoah.dev).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: oauth2-proxy
+spec:
+  forwardAuth:
+    address: http://oauth2-proxy.security.svc.cluster.local/
+    # X-Forwarded-* are already filtered by the entrypoint (only cloudflared pods are trusted).
+    trustForwardHeader: true
+    maxResponseBodySize: 1048576

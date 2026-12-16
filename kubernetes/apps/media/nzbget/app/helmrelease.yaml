@@ -1,0 +1,85 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: nzbget
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: nzbget
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      nzbget:
+        # Disabled by the owner (sabnzbd is the active downloader); set to 1 to enable.
+        replicas: 0
+        strategy: Recreate
+        containers:
+          app:
+            image:
+              repository: nzbgetcom/nzbget
+              tag: v26.3
+            env:
+              TZ: ${TIMEZONE}
+              PUID: "568"
+              PGID: "568"
+            resources:
+              requests:
+                cpu: 1000m
+                memory: 750Mi
+              limits:
+                cpu: 6000m
+                memory: 6Gi
+            securityContext:
+              allowPrivilegeEscalation: false
+    defaultPodOptions:
+      securityContext:
+        fsGroup: 568
+        fsGroupChangePolicy: OnRootMismatch
+        supplementalGroups:
+          - 1042
+        seccompProfile:
+          type: RuntimeDefault
+    service:
+      app:
+        forceRename: nzbget
+        ports:
+          http:
+            port: 6789
+    ingress:
+      app:
+        className: internal
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+          external-dns.home.arpa/lan-public: "true"
+        hosts:
+          - host: nzbget.adoah.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - nzbget.adoah.dev
+            secretName: nzbget-tls
+    persistence:
+      config:
+        existingClaim: nzbget-claim
+        globalMounts:
+          - path: /config
+      downloads:
+        existingClaim: nzbget-cache-claim
+        globalMounts:
+          - path: /downloads
+      media:
+        existingClaim: media-claim-fs
+        globalMounts:
+          - path: /media

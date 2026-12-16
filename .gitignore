@@ -1,0 +1,30 @@
+# Trash
+.DS_Store
+Thumbs.db
+# k8s
+kubeconfig
+# vscode-sops
+.decrypted~*.yaml
+.config.env
+*.agekey
+*.pub
+*.key
+github-deploy-key*
+# Ansible
+xanmanning.k3s*
+# Terraform
+.terraform
+.terraform.tfstate*
+terraform.tfstate*
+
+pia*
+# tk tickets
+.tickets/
+# agent plan files
+.plans/
+.plans/**
+# Talos / OpenTofu rebuild
+*.decrypted.*
+infrastructure/tofu/**/.terraform/
+infrastructure/tofu/**/*.tfstate*
+talosconfig

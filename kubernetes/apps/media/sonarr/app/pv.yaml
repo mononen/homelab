@@ -1,0 +1,48 @@
+---
+# Static CephFS sonarr MediaCover share, re-created from the old cluster PV export.
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: sonarr-assets-cephfs
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  capacity:
+    storage: 100Gi
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    name: sonarr-assets-claim-fs
+    namespace: media
+  csi:
+    driver: cephfs.csi.ceph.com
+    nodeStageSecretRef:
+      name: csi-cephfs-secret
+      namespace: ceph-csi
+    volumeAttributes:
+      clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
+      fsName: fs
+      rootPath: /k8s/sonarr
+      staticVolume: "true"
+    volumeHandle: sonarr-assets-cephfs
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: sonarr-assets-claim-fs
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: cephfs-manual
+  volumeMode: Filesystem
+  volumeName: sonarr-assets-cephfs

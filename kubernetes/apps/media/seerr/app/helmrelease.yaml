@@ -1,0 +1,89 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: seerr
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: seerr
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  postRenderers:
+    # seerr-chart has no value for StatefulSet annotations; Reloader needs one to restart on seerr-db changes.
+    - kustomize:
+        patches:
+          - target:
+              kind: StatefulSet
+              name: seerr
+            patch: |
+              - op: add
+                path: /metadata/annotations
+                value:
+                  reloader.stakater.com/auto: "true"
+  values:
+    nameOverride: seerr
+    fullnameOverride: seerr
+    serviceAccount:
+      automount: false
+    probes:
+      startupProbe:
+        httpGet:
+          path: /api/v1/settings/public
+          port: http
+        periodSeconds: 10
+        failureThreshold: 30
+    extraEnv:
+      - name: TZ
+        value: ${TIMEZONE}
+      - name: DB_TYPE
+        value: postgres
+      - name: DB_HOST
+        value: media-db-cluster.media.svc.cluster.local
+      - name: DB_PORT
+        value: "5432"
+      - name: DB_USER
+        value: seerr
+      - name: DB_NAME
+        value: seerr
+      - name: DB_PASS
+        valueFrom:
+          secretKeyRef:
+            name: seerr-db
+            key: password
+    resources:
+      requests:
+        cpu: 20m
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+    config:
+      persistence:
+        existingClaim: seerr-config
+    ingress:
+      enabled: true
+      ingressClassName: internal
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-production
+        external-dns.home.arpa/lan-public: "true"
+      hosts:
+        - host: seerr.adoah.dev
+          paths: &paths
+            - path: /
+              pathType: Prefix
+        - host: requests.adoah.dev
+          paths: *paths
+        - host: requests.mononen.dev
+          paths: *paths
+      tls:
+        - hosts:
+            - seerr.adoah.dev
+            - requests.adoah.dev
+            - requests.mononen.dev
+          secretName: seerr-tls

@@ -1,0 +1,27 @@
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: photosort
+  namespace: flux-system
+spec:
+  targetNamespace: production
+  commonMetadata:
+    labels:
+      app.kubernetes.io/name: photosort
+  dependsOn:
+    - name: ceph-csi-rbd
+    - name: ceph-csi-cephfs
+    - name: traefik-internal
+    - name: cert-manager-issuers
+    # photos-ro-claim (static CephFS PV, read-only) is defined in ../immich/app/pv.yaml
+    - name: immich
+  path: ./kubernetes/apps/production/photosort/app
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+  wait: true
+  interval: 1h
+  retryInterval: 2m
+  timeout: 10m

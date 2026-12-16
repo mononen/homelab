@@ -1,0 +1,57 @@
+# Control-plane nodes. Applied BEFORE common.yaml.tftpl (see talos.tf).
+cluster:
+  etcd:
+    advertisedSubnets:
+      - 10.33.0.0/16
+    # Metrics for kube-prometheus-stack (kubeEtcd job, http :2381); changing it restarts etcd.
+    extraArgs:
+      listen-metrics-urls: http://0.0.0.0:2381
+---
+# Talos 1.14: controller-manager/scheduler settings live in these documents (setting
+# cluster.controllerManager/cluster.scheduler as well is rejected). Bind on all addresses so
+# kube-prometheus-stack scrapes :10257/:10259 (https, self-signed).
+apiVersion: v1alpha1
+kind: KubeControllerManagerConfig
+extraArgs:
+  bind-address: 0.0.0.0
+---
+apiVersion: v1alpha1
+kind: KubeSchedulerConfig
+extraArgs:
+  bind-address: 0.0.0.0
+---
+# allowSchedulingOnControlPlanes: drop the generated KubeNodeConfig (control-plane NoSchedule taint, and the
+# exclude-from-external-load-balancers label that would keep Cilium LB/L2 off these nodes). common.yaml.tftpl
+# re-creates the document with nodeIP and the control-plane role label.
+apiVersion: v1alpha1
+kind: KubeNodeConfig
+$patch: delete
+---
+# Cilium is the CNI (installed by kubernetes/bootstrap/helmfile.yaml): no Talos-managed CNI.
+apiVersion: v1alpha1
+kind: KubeFlannelCNIConfig
+$patch: delete
+---
+# Cilium kube-proxy replacement.
+apiVersion: v1alpha1
+kind: KubeProxyConfig
+enabled: false
+---
+apiVersion: v1alpha1
+kind: KubeAPIServerConfig
+certExtraSANs:
+  - 10.33.0.10
+  - 10.33.0.11
+  - k8s.adoah.dev
+---
+apiVersion: v1alpha1
+kind: KubeCoreDNSConfig
+enabled: true
+---
+# For the talos-backup etcd snapshot CronJob (Phase 4).
+apiVersion: v1alpha1
+kind: KubeTalosAPIAccessConfig
+allowedRoles:
+  - os:etcd:backup
+allowedKubernetesNamespaces:
+  - kube-system

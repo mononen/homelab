@@ -1,0 +1,32 @@
+---
+# Shared by kubernetes/bootstrap/helmfile.yaml and the Flux HelmRelease (configMapGenerator).
+instance:
+  distribution:
+    version: 2.10.x
+  components:
+    - source-controller
+    - kustomize-controller
+    - helm-controller
+    - notification-controller
+  cluster:
+    type: kubernetes
+    networkPolicy: true
+  sync:
+    kind: GitRepository
+    url: ssh://git@github.com/mononen/homelab.git
+    ref: refs/heads/main
+    path: kubernetes/flux/cluster
+    pullSecret: flux-system
+  kustomize:
+    patches:
+      # The root Kustomization (flux-system) decrypts kubernetes/components/*.sops.yaml.
+      - target:
+          kind: Kustomization
+          name: flux-system
+        patch: |
+          - op: add
+            path: /spec/decryption
+            value:
+              provider: sops
+              secretRef:
+                name: sops-age

@@ -1,0 +1,51 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: fluxer
+spec:
+  interval: 1h
+  timeout: 15m
+  chartRef:
+    kind: OCIRepository
+    name: fluxer
+  install:
+    remediation:
+      retries: -1
+  # No upgrade remediation: a Helm rollback after a Fluxer upgrade leaves older code on a
+  # newer database, which needs a manual `fluxerd restore` (docs: "Go back").
+  upgrade:
+    cleanupOnFail: true
+  values:
+    domain: chat.adoah.dev
+    config:
+      FLUXER_UPGRADE_COMMAND: "Bump the OCIRepository tag in kubernetes/apps/production/fluxer/app/ocirepository.yaml to {version} and push"
+    ingress:
+      className: external
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt-production
+    persistence:
+      storageClass: ceph-rbd
+      size: 20Gi
+    # production enforces Pod Security baseline: host ports are refused.
+    voice:
+      expose: loadBalancer
+      publicIP: 10.33.0.208
+      service:
+        annotations:
+          lbipam.cilium.io/ips: 10.33.0.208
+    # App-consistent dumps in /var/lib/fluxer/backups; VolSync ships them off-cluster with the PVC.
+    backup:
+      schedule: daily
+      keep: 3
+    # Only traefik-external may reach port 8080 (blocks X-Forwarded-For spoofing from other pods).
+    # The chart's policy keeps voice ports 7881/7882 open to all.
+    networkPolicy:
+      enabled: true
+      from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: network
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: traefik-external-network
