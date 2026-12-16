@@ -211,7 +211,7 @@
             "type": "prometheus",
             "uid": "PAE45454D0EDB9216"
           },
-          "expr": "sum(rate(aurral_http_request_duration_seconds_count{job=\"aurral\",status_class=\"5xx\"}[5m])) / sum(rate(aurral_http_request_duration_seconds_count{job=\"aurral\"}[5m]))",
+          "expr": "(sum(rate(aurral_http_request_duration_seconds_count{job=\"aurral\",status_class=\"5xx\"}[5m])) or vector(0)) / sum(rate(aurral_http_request_duration_seconds_count{job=\"aurral\"}[5m]))",
           "legendFormat": "__auto",
           "refId": "A",
           "range": false,
@@ -1338,7 +1338,7 @@
             "type": "prometheus",
             "uid": "PAE45454D0EDB9216"
           },
-          "expr": "sum by (upstream) (rate(aurral_upstream_requests_total{job=\"aurral\",outcome=~\"5xx|timeout|network_error\"}[$__rate_interval])) / sum by (upstream) (rate(aurral_upstream_requests_total{job=\"aurral\"}[$__rate_interval]))",
+          "expr": "(sum by (upstream) (rate(aurral_upstream_requests_total{job=\"aurral\",outcome=~\"5xx|timeout|network_error\"}[$__rate_interval])) or 0 * sum by (upstream) (rate(aurral_upstream_requests_total{job=\"aurral\"}[$__rate_interval]))) / sum by (upstream) (rate(aurral_upstream_requests_total{job=\"aurral\"}[$__rate_interval]))",
           "legendFormat": "{{upstream}}",
           "refId": "A",
           "range": true,
