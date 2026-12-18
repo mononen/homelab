@@ -23,7 +23,9 @@ spec:
           app:
             image:
               repository: ghcr.io/sysadminsmedia/homebox
-              tag: main-rootless
+              # Pinned 2026-12-18: a fresh pull of main-rootless (sha256:19eafd21…) refuses to start against the
+              # existing database ("found 1 missing migrations before current version 20260821000000").
+              tag: main-rootless@sha256:5ab667f4cb892bda375d6475e2259034e5985fbc69cc6f86198e035baf3db077
             env:
               TZ: ${TIMEZONE}
             resources:
