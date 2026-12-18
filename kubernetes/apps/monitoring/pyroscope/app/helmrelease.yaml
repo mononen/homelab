@@ -47,7 +47,7 @@ spec:
           backend: s3
           s3:
             bucket_name: pyroscope
-            endpoint: 10.10.32.1:7480
+            endpoint: 10.10.32.3:7480
             insecure: true
             access_key_id: $${AWS_ACCESS_KEY_ID}
             secret_access_key: $${AWS_SECRET_ACCESS_KEY}

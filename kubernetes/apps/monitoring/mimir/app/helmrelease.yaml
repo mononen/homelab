@@ -43,7 +43,7 @@ spec:
           storage:
             backend: s3
             s3:
-              endpoint: 10.10.32.1:7480
+              endpoint: 10.10.32.3:7480
               insecure: true
               bucket_lookup_type: path
               access_key_id: $${AWS_ACCESS_KEY_ID}

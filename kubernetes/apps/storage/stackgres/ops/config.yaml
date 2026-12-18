@@ -100,7 +100,7 @@ spec:
   type: s3Compatible
   s3Compatible:
     bucket: stackgres-backups
-    endpoint: http://10.10.32.1:7480
+    endpoint: http://10.10.32.3:7480
     enablePathStyleAddressing: true
     region: k8s
     awsCredentials:

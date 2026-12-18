@@ -67,7 +67,7 @@ spec:
           ruler: ruler
           admin: admin-bucket
         s3:
-          endpoint: 10.10.32.1:7480
+          endpoint: 10.10.32.3:7480
           accessKeyId: $${AWS_ACCESS_KEY_ID}
           secretAccessKey: $${AWS_SECRET_ACCESS_KEY}
           insecure: true

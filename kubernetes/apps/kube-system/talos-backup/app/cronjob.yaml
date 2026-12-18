@@ -26,7 +26,7 @@ spec:
                 - name: AWS_REGION
                   value: us-east-1
                 - name: CUSTOM_S3_ENDPOINT
-                  value: http://10.10.32.1:7480
+                  value: http://10.10.32.3:7480
                 - name: USE_PATH_STYLE
                   value: "true"
                 - name: BUCKET
