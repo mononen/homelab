@@ -82,9 +82,11 @@ extraArgs:
 ---
 apiVersion: v1alpha1
 kind: KubeNodeConfig
+# Node IP on the fabric (eth1): Cilium native pod routes and node-to-node traffic stay on the hosts and the 40G
+# link. etcd stays on VLAN 33 (controlplane.yaml advertisedSubnets).
 nodeIP:
   validSubnets:
-    - 10.33.0.0/16
+    - 10.15.33.0/24
 %{ if controlplane ~}
 labels:
   node-role.kubernetes.io/control-plane: ""
