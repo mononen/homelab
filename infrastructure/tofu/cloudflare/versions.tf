@@ -16,7 +16,7 @@ terraform {
     bucket                      = "opentofu-state"
     key                         = "cloudflare/terraform.tfstate"
     region                      = "us-east-1"
-    endpoints                   = { s3 = "http://10.10.32.1:7480" }
+    endpoints                   = { s3 = "http://10.10.32.3:7480" }
     use_path_style              = true
     use_lockfile                = true
     skip_credentials_validation = true
