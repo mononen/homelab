@@ -1,6 +1,8 @@
 # Talos ingress firewall (all nodes). Appended as separate documents.
 # Talos always accepts loopback, established/related and ICMP/ICMPv6 before these rules, so Cilium
 # health ICMP probes and replies to node-initiated traffic (Ceph on the storage NIC) need no rule.
+# Node-to-node rules allow both the VLAN 33 node network (10.33.0.0/16) and the k8s fabric (10.15.33.0/24, eth1):
+# kubelet node IPs live on the fabric, so kubelet, Cilium, KubePrism and metrics traffic between nodes uses it.
 apiVersion: v1alpha1
 kind: NetworkDefaultActionConfig
 ingress: block
@@ -16,6 +18,7 @@ portSelector:
 ingress:
   - subnet: 10.10.64.1/32
   - subnet: 10.33.0.0/16
+  - subnet: 10.15.33.0/24
 ---
 # kubelet API
 apiVersion: v1alpha1
@@ -27,6 +30,7 @@ portSelector:
   protocol: tcp
 ingress:
   - subnet: 10.33.0.0/16
+  - subnet: 10.15.33.0/24
 ---
 # Kubernetes API (also via the 10.33.0.11 VIP)
 apiVersion: v1alpha1
@@ -38,6 +42,7 @@ portSelector:
   protocol: tcp
 ingress:
   - subnet: 10.33.0.0/16
+  - subnet: 10.15.33.0/24
   - subnet: 10.10.0.0/16
   - subnet: 100.64.0.0/10
 ---
@@ -64,6 +69,7 @@ portSelector:
   protocol: tcp
 ingress:
   - subnet: 10.33.0.0/16
+  - subnet: 10.15.33.0/24
 ---
 # Cilium health 4240, Hubble peer 4244, Hubble relay 4245
 apiVersion: v1alpha1
@@ -77,6 +83,7 @@ portSelector:
   protocol: tcp
 ingress:
   - subnet: 10.33.0.0/16
+  - subnet: 10.15.33.0/24
 ---
 # Cilium VXLAN (only if tunnel mode is ever used)
 apiVersion: v1alpha1
@@ -88,6 +95,7 @@ portSelector:
   protocol: udp
 ingress:
   - subnet: 10.33.0.0/16
+  - subnet: 10.15.33.0/24
 ---
 # LB HTTP/HTTPS
 apiVersion: v1alpha1
@@ -158,6 +166,7 @@ portSelector:
   protocol: tcp
 ingress:
   - subnet: 10.33.0.0/16
+  - subnet: 10.15.33.0/24
   - subnet: 10.44.0.0/16
 ---
 # kube-prometheus-stack node-exporter (hostNetwork :9100, all nodes)
@@ -170,4 +179,5 @@ portSelector:
   protocol: tcp
 ingress:
   - subnet: 10.33.0.0/16
+  - subnet: 10.15.33.0/24
   - subnet: 10.44.0.0/16

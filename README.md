@@ -3,12 +3,36 @@
 Talos Linux Kubernetes cluster on Proxmox VE (apollo, ares) + Ceph, managed with OpenTofu and Flux.
 
 - 6 Talos VMs: `k8s-cp-0..2` (10.33.0.110–112, VMs 110–112) and `k8s-wk-0..2` (10.33.0.113–115, VMs 113–115).
-  API VIP `https://10.33.0.11:6443`. NIC eth0 = VLAN 33 (nodes, LB IPs), eth1 = VLAN 10 (Ceph public, RGW
-  10.10.32.1:7480). `k8s-wk-2` carries the Quadro RTX 4000 (`nvidia.com/gpu=RTX4000`, time-sliced).
+  API VIP `https://10.33.0.11:6443`. NIC eth0 = VLAN 33 (default route, API VIP, LB IPs), eth1 = k8s fabric
+  10.15.33.110–115/24 (kubelet node IPs, Ceph, RGW VIP `10.10.32.3:7480`; see Network). `k8s-wk-2` carries the
+  Quadro RTX 4000 (`nvidia.com/gpu=RTX4000`, time-sliced).
 - Pod CIDR 10.44.0.0/16, service CIDR 10.45.0.0/16. Cilium (kube-proxy replacement, L2 LB pool 10.33.0.200–220).
 - Fixed LB IPs: k8s-gateway `.200` (LAN DNS for `adoah.dev`), traefik-internal `.201`, valheim `.204`,
   buildkitd `.205`, ATM10 Minecraft `.207`. Public apps go through the Cloudflare tunnel (ingress class `external`); there are no WAN
   port forwards for 80/443.
+
+## Network
+
+| Network | Where | Use |
+|---|---|---|
+| VLAN 20 `10.16.0.0/16`, `10.17.0.0/16` | host `management` (OVS `vmbr0`) | PVE API/SSH, host default route via the UniFi gateway |
+| VLAN 33 `10.33.0.0/16` | VM net0/eth0 (OVS `vmbr0`) | node default route `10.33.0.1`, API VIP `10.33.0.11`, Cilium L2 LB IPs, etcd |
+| VLAN 10 `10.10.0.0/16` | host `ceph` (OVS `vmbr0`, `10.10.32.1` ares, `10.10.32.2` apollo, `/16`) | Ceph public network (mons, OSDs, RGW) for the LAN |
+| `10.15.0.0/24` | host `bond0` = 40G link `enp132s0`, MTU 9000 | Ceph cluster network; host↔host Ceph public traffic (`10.10.32.x/32 via 10.15.0.x dev bond0`) |
+| k8s fabric `10.15.33.0/24` | host `vmbr1` (Linux bridge on `bond0.1533`, MTU 9000; ares `.1`, apollo `.2`), VM net1/eth1 | kubelet node IPs (Cilium native pod routes), Ceph and RGW for the cluster |
+
+- The fabric has no switch and no router: same-host traffic stays in `vmbr1`, cross-host traffic uses the 40G
+  link. Nodes route `10.10.32.1/32 via 10.15.33.1`, `10.10.32.2/32 via 10.15.33.2` and `10.10.32.3/32 via
+  10.15.33.3` (`infrastructure/talos/patches/common.yaml.tftpl`), so every Ceph mon/OSD/RGW connection goes to the
+  host that owns the address.
+- RGW runs on both hosts (`radosgw.ares`, `radosgw.apollo`). keepalived (`/etc/keepalived/keepalived.conf`,
+  VRID 132, unicast on `ceph`, ares preferred) moves the VIPs `10.10.32.3/16` (dev `ceph`) and `10.15.33.3/24`
+  (dev `vmbr1`) to a host whose radosgw answers. Both radosgw bind their own address and `10.10.32.3:7480`
+  (`ip_nonlocal_bind`, `/etc/sysctl.d/90-k8s-fabric.conf`). Use `http://10.10.32.3:7480` for every S3 client.
+- The 40G link is a single point of failure for the Ceph cluster network and the fabric. With the link down,
+  `ignore_routes_with_linkdown` drops the host↔host `/32` routes and host Ceph public traffic falls back to VLAN 10.
+- Host config is not in this repo: `/etc/network/interfaces`, `/etc/pve/ceph.conf`, `/etc/pve/firewall/cluster.fw`
+  (fabric source `10.15.33.0/24` for Ceph/RGW ports, VRRP between `10.10.32.1`/`.2`) and keepalived on both hosts.
 
 ## Layout
 
@@ -107,7 +131,7 @@ Bump `kubernetes_version` in `infrastructure/tofu/proxmox/variables.tf`, then
 ### Restore a PVC from VolSync
 
 Every RBD PVC that holds data has a `ReplicationSource` in its app dir (`app/replicationsource.yaml`, restic
-repository `s3:http://10.10.32.1:7480/volsync/<ns>/<pvc>`, Secret `<pvc>-volsync-restic` in
+repository `s3:http://10.10.32.3:7480/volsync/<ns>/<pvc>`, Secret `<pvc>-volsync-restic` in
 `app/volsync-secret.sops.yaml`, every 6 h, 7 dailies). To restore:
 
 1. `flux suspend hr <app> -n <ns>` and scale the app to 0.
@@ -132,7 +156,7 @@ repository `s3:http://10.10.32.1:7480/volsync/<ns>/<pvc>`, Secret `<pvc>-volsync
    ```
 3. Wait for `.status.lastManualSync == restore-once`, delete the ReplicationDestination, `flux resume hr`.
 
-Restic directly: `sops exec-env infrastructure/rgw/volsync.sops.env 'restic -r s3:http://10.10.32.1:7480/volsync/<ns>/<pvc> snapshots'`
+Restic directly: `sops exec-env infrastructure/rgw/volsync.sops.env 'restic -r s3:http://10.10.32.3:7480/volsync/<ns>/<pvc> snapshots'`
 (`RESTIC_PASSWORD` is in the same file). New PVCs: copy an existing `replicationsource.yaml` +
 `volsync-secret.sops.yaml` pair and change the PVC name / repository path. CephFS volumes are not backed up
 by VolSync.
@@ -145,7 +169,7 @@ etcd snapshots: CronJob `kube-system/talos-backup` (daily 02:00) uploads age-enc
 Nodes are keys of `var.nodes` in `infrastructure/tofu/proxmox/variables.tf`; adding/removing a key never
 re-plans another VM.
 
-- Add: new key with unique `vmid`, `ip` (10.33.0.x), `storage_ip` (10.10.33.x), `mac_net0`/`mac_net1`
+- Add: new key with unique `vmid`, `ip` (10.33.0.x), `storage_ip` (10.15.33.x), `mac_net0`/`mac_net1`
   (`BC:24:11:00:01:xx` / `BC:24:11:00:02:xx`), `node` (apollo/ares), `datastore`, `role`;
   `task tofu:apply ROOT=proxmox`. Check the host's free RAM first (ares is the tight one).
 - Move to the other host: change `node` → live migration (`migrate = true`). Place VMs only via `var.nodes`;

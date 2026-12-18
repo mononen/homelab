@@ -22,8 +22,9 @@ l2announcements:
   enabled: true
 externalIPs:
   enabled: true
-# Talos: VLAN 33 = eth0 (node/LB traffic), VLAN 10 = eth1 (Ceph, on-link 10.10.0.0/16).
-# eth1 is listed so pod traffic to Ceph/RGW leaves masqueraded to the node's 10.10.33.x.
+# Talos: eth0 = VLAN 33 (default route, API VIP, LB IPs), eth1 = k8s fabric 10.15.33.0/24 (vmbr1 over the 40G
+# apollo<->ares link; kubelet node IPs, so native pod routes and node-to-node traffic use it). Ceph/RGW addresses
+# are /32 routes on eth1; pod traffic to them leaves masqueraded to the node's 10.15.33.x.
 devices:
   - eth0
   - eth1

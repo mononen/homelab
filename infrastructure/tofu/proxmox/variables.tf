@@ -58,7 +58,7 @@ variable "nodes" {
     datastore  = string
     disk_size  = number
     ip         = string
-    storage_ip = string
+    storage_ip = string # k8s fabric 10.15.33.0/24 (net1, vmbr1)
     mac_net0   = string
     mac_net1   = string
     gpu        = bool
@@ -71,32 +71,32 @@ variable "nodes" {
   default = {
     "k8s-cp-0" = {
       vmid      = 110, node = "apollo", role = "controlplane", cores = 8, memory = 24576
-      datastore = "ssd-rbd", disk_size = 64, ip = "10.33.0.110", storage_ip = "10.10.33.110"
+      datastore = "ssd-rbd", disk_size = 64, ip = "10.33.0.110", storage_ip = "10.15.33.110"
       mac_net0  = "BC:24:11:00:01:10", mac_net1 = "BC:24:11:00:02:10", gpu = false
     }
     "k8s-cp-1" = {
       vmid      = 111, node = "ares", role = "controlplane", cores = 8, memory = 24576
-      datastore = "ssd-rbd", disk_size = 64, ip = "10.33.0.111", storage_ip = "10.10.33.111"
+      datastore = "ssd-rbd", disk_size = 64, ip = "10.33.0.111", storage_ip = "10.15.33.111"
       mac_net0  = "BC:24:11:00:01:11", mac_net1 = "BC:24:11:00:02:11", gpu = false
     }
     "k8s-cp-2" = {
       vmid      = 112, node = "apollo", role = "controlplane", cores = 8, memory = 24576
-      datastore = "ssd-rbd", disk_size = 64, ip = "10.33.0.112", storage_ip = "10.10.33.112"
+      datastore = "ssd-rbd", disk_size = 64, ip = "10.33.0.112", storage_ip = "10.15.33.112"
       mac_net0  = "BC:24:11:00:01:12", mac_net1 = "BC:24:11:00:02:12", gpu = false
     }
     "k8s-wk-0" = {
       vmid      = 113, node = "ares", role = "worker", cores = 16, memory = 49152
-      datastore = "local-btrfs", disk_size = 64, ip = "10.33.0.113", storage_ip = "10.10.33.113"
+      datastore = "local-btrfs", disk_size = 64, ip = "10.33.0.113", storage_ip = "10.15.33.113"
       mac_net0  = "BC:24:11:00:01:13", mac_net1 = "BC:24:11:00:02:13", gpu = false
     }
     "k8s-wk-1" = {
       vmid      = 114, node = "ares", role = "worker", cores = 16, memory = 49152
-      datastore = "local-btrfs", disk_size = 64, ip = "10.33.0.114", storage_ip = "10.10.33.114"
+      datastore = "local-btrfs", disk_size = 64, ip = "10.33.0.114", storage_ip = "10.15.33.114"
       mac_net0  = "BC:24:11:00:01:14", mac_net1 = "BC:24:11:00:02:14", gpu = false
     }
     "k8s-wk-2" = {
       vmid      = 115, node = "apollo", role = "worker", cores = 16, memory = 49152
-      datastore = "local-btrfs-apollo", disk_size = 64, ip = "10.33.0.115", storage_ip = "10.10.33.115"
+      datastore = "local-btrfs-apollo", disk_size = 64, ip = "10.33.0.115", storage_ip = "10.15.33.115"
       mac_net0  = "BC:24:11:00:01:15", mac_net1 = "BC:24:11:00:02:15", gpu = true, gpu_attached = true
     }
   }

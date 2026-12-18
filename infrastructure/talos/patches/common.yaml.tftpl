@@ -45,7 +45,9 @@ name: ${vip}
 link: node0
 %{ endif ~}
 ---
-# net1, VLAN 10: Ceph public network, no gateway.
+# net1: k8s fabric 10.15.33.0/24 on vmbr1 (the 40G apollo<->ares link; ares 10.15.33.1, apollo 10.15.33.2,
+# RGW VIP 10.15.33.3). Ceph mon/OSD addresses (10.10.32.1 ares, 10.10.32.2 apollo) and the RGW VIP 10.10.32.3
+# are routed through the host that holds them, so Ceph traffic stays on the hosts and the 40G link.
 apiVersion: v1alpha1
 kind: LinkAliasConfig
 name: storage0
@@ -55,9 +57,16 @@ selector:
 apiVersion: v1alpha1
 kind: LinkConfig
 name: storage0
-mtu: 1500
+mtu: 9000
 addresses:
-  - address: ${storage_ip}/16
+  - address: ${storage_ip}/24
+routes:
+  - destination: 10.10.32.1/32
+    gateway: 10.15.33.1
+  - destination: 10.10.32.2/32
+    gateway: 10.15.33.2
+  - destination: 10.10.32.3/32
+    gateway: 10.15.33.3
 ---
 apiVersion: v1alpha1
 kind: TimeSyncConfig

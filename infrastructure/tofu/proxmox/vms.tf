@@ -62,10 +62,10 @@ resource "proxmox_virtual_environment_vm" "talos" {
     mac_address = each.value.mac_net0
   }
 
-  # net1: VLAN 10 (Ceph public network, no gateway)
+  # net1: k8s fabric (vmbr1 = untagged Linux bridge on bond0.1533, the 40G apollo<->ares link; no switch,
+  # no router). Ceph mon/OSD/RGW addresses are routed through the host that owns them (common.yaml.tftpl).
   network_device {
-    bridge      = "vmbr0"
-    vlan_id     = 10
+    bridge      = "vmbr1"
     mac_address = each.value.mac_net1
   }
 
@@ -94,7 +94,7 @@ resource "proxmox_virtual_environment_vm" "talos" {
 
     ip_config {
       ipv4 {
-        address = "${each.value.storage_ip}/16"
+        address = "${each.value.storage_ip}/24"
       }
     }
 

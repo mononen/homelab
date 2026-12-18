@@ -13,7 +13,7 @@ kind: CiliumL2AnnouncementPolicy
 metadata:
   name: default
 spec:
-  # Only the VLAN-33 link; the storage NIC (eth1, VLAN 10) never answers ARP for LB IPs.
+  # Only the VLAN-33 link; the fabric NIC (eth1, vmbr1) never answers ARP for LB IPs.
   interfaces:
     - ^eth0$
   loadBalancerIPs: true
