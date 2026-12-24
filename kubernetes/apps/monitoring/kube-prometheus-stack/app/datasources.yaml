@@ -5,6 +5,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: grafana-datasources-correlated
+  namespace: monitoring
   labels:
     grafana_datasource: "1"
   annotations:
