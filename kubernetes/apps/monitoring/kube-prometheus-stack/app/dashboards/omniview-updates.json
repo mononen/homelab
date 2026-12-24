@@ -149,7 +149,7 @@
             "uid": "PAE45454D0EDB9216"
           },
           "editorMode": "code",
-          "expr": "sum by (channel, status) (omniview_updates_releases)",
+          "expr": "max by (channel, status) (omniview_updates_releases)",
           "legendFormat": "__auto",
           "range": false,
           "instant": true,
@@ -1733,7 +1733,20 @@
             "mode": "thresholds"
           }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "truncated"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
