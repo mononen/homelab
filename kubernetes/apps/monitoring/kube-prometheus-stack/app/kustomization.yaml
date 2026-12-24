@@ -8,8 +8,6 @@ resources:
   - ./datasources.yaml
   - ./alerts-omniview.yaml
   - ./helmrelease.yaml
-  - ./replicationsource.yaml
-  - ./volsync-secret.sops.yaml
 # Dashboards that only existed in the old Grafana database (exported 2026-10-30), loaded by the
 # Grafana dashboard sidecar. Flux substitution is disabled for them: the JSON holds Grafana ${vars}.
 generatorOptions:
