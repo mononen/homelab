@@ -1,0 +1,31 @@
+---
+# Accepted findings, each limited to the file that needs it.
+misconfigurations:
+  - id: KSV-0037
+    paths:
+      &talos_backup [kubernetes/apps/kube-system/talos-backup/app/cronjob.yaml]
+    statement: Talos allows its API only from kube-system (KubeTalosAPIAccessConfig).
+  - id: KSV-0041
+    paths: [kubernetes/apps/development/github-runners/runners/rbac.yaml]
+    statement: CI deploys with helm, which stores its release state in Secrets.
+  - id: KSV-0048
+    paths: &ci_deploy_rbac
+      - kubernetes/apps/development/github-runners/runners/rbac.yaml
+      - kubernetes/apps/omniview/ci-deploy-rbac.yaml
+    statement: CI deploys workloads with helm.
+  - id: KSV-0049
+    paths: *ci_deploy_rbac
+    statement: CI deploys ConfigMaps with helm.
+  - id: KSV-0056
+    paths: *ci_deploy_rbac
+    statement: CI deploys Services, Ingresses and NetworkPolicies with helm.
+  - id: KSV-0113
+    paths: [kubernetes/apps/omniview/ci-deploy-rbac.yaml]
+    statement: CI deploys with helm, which stores its release state in Secrets.
+  - id: KSV-0125
+    paths: *talos_backup
+    statement: Official Sidero Labs image, pinned by digest.
+  - id: KSV-01010
+    paths:
+      [kubernetes/apps/monitoring/kube-prometheus-stack/app/datasources.yaml]
+    statement: The match is the "tags" list of the trace-to-profile link, not a secret.

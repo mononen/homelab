@@ -1,0 +1,10 @@
+{
+  "threshold": 15,
+  "reporters": ["consoleFull"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/*.sops.*",
+    "**/kube-prometheus-stack/app/dashboards/*.json"
+  ],
+  "absolute": true
+}
