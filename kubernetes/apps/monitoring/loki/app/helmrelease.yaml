@@ -90,7 +90,8 @@ spec:
         retention_delete_delay: 30m
 
     write:
-      replicas: 2
+      # Replication factor 3 (chart default): with 3 writers, one can fail without lost pushes.
+      replicas: 3
       resources:
         requests:
           cpu: 100m
@@ -128,7 +129,7 @@ spec:
           memory: 128Mi
 
     gateway:
-      replicas: 1
+      replicas: 2
       verboseLogging: false
       resources:
         requests:
