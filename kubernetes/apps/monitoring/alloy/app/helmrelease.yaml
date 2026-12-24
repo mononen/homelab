@@ -141,6 +141,9 @@ spec:
             endpoint {
               url       = "http://loki-gateway.monitoring.svc.cluster.local/loki/api/v1/push"
               tenant_id = "cluster"
+              // About 2 hours of retries; the default (10) drops the batch after a few minutes.
+              max_backoff_period  = "5m"
+              max_backoff_retries = 30
             }
             external_labels = {
               cluster = "homelab",
