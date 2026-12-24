@@ -571,7 +571,7 @@
             "uid": "PAE45454D0EDB9216"
           },
           "editorMode": "code",
-          "expr": "sum by (role, suspended) (omniview_marketplace_users)",
+          "expr": "max by (role, suspended) (omniview_marketplace_users)",
           "legendFormat": "{{role}} suspended={{suspended}}",
           "range": false,
           "instant": true,
@@ -633,7 +633,7 @@
             "uid": "PAE45454D0EDB9216"
           },
           "editorMode": "code",
-          "expr": "sum by (status) (omniview_marketplace_plugins)",
+          "expr": "max by (status) (omniview_marketplace_plugins)",
           "legendFormat": "{{status}}",
           "range": false,
           "instant": true,
@@ -765,7 +765,7 @@
             "uid": "PAE45454D0EDB9216"
           },
           "editorMode": "code",
-          "expr": "sum by (status) (omniview_marketplace_submissions)",
+          "expr": "max by (status) (omniview_marketplace_submissions)",
           "legendFormat": "{{status}}",
           "range": true,
           "instant": false,
@@ -1242,7 +1242,7 @@
             "uid": "PAE45454D0EDB9216"
           },
           "editorMode": "code",
-          "expr": "sum by (queue, state) (omniview_worker_queue_messages)",
+          "expr": "max by (queue, state) (omniview_worker_queue_messages)",
           "legendFormat": "{{queue}} {{state}}",
           "range": true,
           "instant": false,
