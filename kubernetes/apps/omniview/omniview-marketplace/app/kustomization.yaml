@@ -8,3 +8,4 @@ resources:
   - ./secret-db.sops.yaml
   - ./secret-tunnel.sops.yaml
   - ./secret-harbor-pull.sops.yaml
+  - ./secret-push.sops.yaml
