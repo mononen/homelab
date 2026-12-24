@@ -99,7 +99,14 @@ spec:
           provider:
             allowUiUpdates: true
             foldersFromFilesStructure: true
+        # Rules live in ./alerts-*.yaml ConfigMaps; no contact point is configured.
+        alerts:
+          enabled: true
+          label: grafana_alert
+          labelValue: "1"
+          searchNamespace: ALL
       # uids kept from the old Grafana so the exported dashboards resolve their datasources.
+      # Loki and Tempo are in ./datasources.yaml: their links need a literal $$ after Flux substitution.
       # ${MIMIR_USERNAME}/${MIMIR_PASSWORD} are expanded by Grafana from the env below.
       additionalDataSources:
         - name: Mimir
@@ -115,23 +122,9 @@ spec:
             basicAuthPassword: $${MIMIR_PASSWORD}
           jsonData:
             prometheusType: Mimir
-        - name: Loki
-          uid: 4a6bW4vIz
-          type: loki
-          url: http://loki-gateway.monitoring.svc.cluster.local
-          access: proxy
-          editable: false
-          # Loki runs with auth_enabled; all logs (old and new) are in tenant "cluster".
-          jsonData:
-            httpHeaderName1: X-Scope-OrgID
-          secureJsonData:
-            httpHeaderValue1: cluster
-        - name: Tempo
-          uid: tempo
-          type: tempo
-          url: http://tempo.monitoring.svc.cluster.local:3200
-          access: proxy
-          editable: false
+            exemplarTraceIdDestinations:
+              - name: trace_id
+                datasourceUid: tempo
         - name: Pyroscope
           uid: pyroscope
           type: grafana-pyroscope-datasource

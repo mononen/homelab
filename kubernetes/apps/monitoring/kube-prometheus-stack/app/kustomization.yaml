@@ -5,6 +5,7 @@ resources:
   - ./secret-admin.sops.yaml
   - ./secret-google-oauth.sops.yaml
   - ./secret-db.sops.yaml
+  - ./datasources.yaml
   - ./helmrelease.yaml
   - ./replicationsource.yaml
   - ./volsync-secret.sops.yaml
