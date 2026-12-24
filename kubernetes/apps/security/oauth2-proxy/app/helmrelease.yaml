@@ -23,7 +23,7 @@ spec:
     replicaCount: 2
     config:
       # client-id, client-secret, cookie-secret from ./secret.sops.yaml
-      existingSecret: oauth2-proxy-secret
+      existingSecret: oauth2-proxy-secret # checkov:skip=CKV_SECRET_6:name, not a secret
       configFile: |-
         provider = "oidc"
         provider_display_name = "Pocket ID"

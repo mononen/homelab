@@ -1,0 +1,5 @@
+---
+quiet: true
+skip-check:
+  # Flux sets the namespace of every object (spec.targetNamespace in each ks.yaml).
+  - CKV_K8S_21
