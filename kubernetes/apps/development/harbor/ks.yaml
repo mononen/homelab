@@ -15,6 +15,7 @@ spec:
     - name: ceph-csi-rbd
     - name: traefik-internal
     - name: cert-manager-issuers
+    - name: prometheus-operator-crds
   path: ./kubernetes/apps/development/harbor/app
   prune: true
   sourceRef:

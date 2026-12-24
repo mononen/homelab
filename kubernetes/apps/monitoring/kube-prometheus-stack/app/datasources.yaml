@@ -1,0 +1,53 @@
+---
+# Loki and Tempo datasources, loaded by the Grafana datasource sidecar. Flux substitution is
+# disabled here: Grafana needs the literal "$$" to keep its own ${...} link variables.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasources-correlated
+  namespace: monitoring
+  labels:
+    grafana_datasource: "1"
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+data:
+  datasources-correlated.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        uid: 4a6bW4vIz
+        type: loki
+        url: http://loki-gateway.monitoring.svc.cluster.local
+        access: proxy
+        editable: false
+        # Loki runs with auth_enabled; all logs (old and new) are in tenant "cluster".
+        jsonData:
+          httpHeaderName1: X-Scope-OrgID
+          derivedFields:
+            - name: traceID
+              matcherRegex: '"traceID":"(\w+)"'
+              datasourceUid: tempo
+              url: $${__value.raw}
+        secureJsonData:
+          httpHeaderValue1: cluster
+      - name: Tempo
+        uid: tempo
+        type: tempo
+        url: http://tempo.monitoring.svc.cluster.local:3200
+        access: proxy
+        editable: false
+        jsonData:
+          nodeGraph:
+            enabled: true
+          serviceMap:
+            datasourceUid: PAE45454D0EDB9216
+          tracesToLogsV2:
+            datasourceUid: 4a6bW4vIz
+            spanStartTimeShift: -5m
+            spanEndTimeShift: 5m
+            customQuery: true
+            query: '{namespace="omniview"} |= "$${__trace.traceId}"'
+          tracesToProfiles:
+            datasourceUid: pyroscope
+            profileTypeId: process_cpu:cpu:nanoseconds:cpu:nanoseconds
+            tags: [{ key: service.name, value: service_name }]

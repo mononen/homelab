@@ -34,6 +34,15 @@ spec:
             bucket: tempo
             endpoint: 10.10.32.3:7480
             insecure: true
+      # Service graph only. span-metrics would make many series: desktop development
+      # traces also arrive in this Tempo.
+      metricsGenerator:
+        enabled: true
+        remoteWriteUrl: http://mimir-gateway.monitoring.svc.cluster.local/api/v1/push
+      overrides:
+        defaults:
+          metrics_generator:
+            processors: [service-graphs]
       resources:
         requests:
           cpu: 100m
