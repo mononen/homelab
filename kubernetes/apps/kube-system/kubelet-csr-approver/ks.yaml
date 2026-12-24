@@ -11,6 +11,7 @@ spec:
       app.kubernetes.io/name: kubelet-csr-approver
   dependsOn:
     - name: cilium
+    - name: prometheus-operator-crds
   path: ./kubernetes/apps/kube-system/kubelet-csr-approver/app
   prune: true
   sourceRef:

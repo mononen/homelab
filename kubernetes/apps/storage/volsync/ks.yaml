@@ -11,6 +11,7 @@ spec:
       app.kubernetes.io/name: volsync
   dependsOn:
     - name: snapshot-controller
+    - name: prometheus-operator-crds
   path: ./kubernetes/apps/storage/volsync/app
   prune: true
   sourceRef:

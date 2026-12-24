@@ -4,3 +4,4 @@ kind: Kustomization
 resources:
   - ./flux-operator/ks.yaml
   - ./flux-instance/ks.yaml
+  - ./flux-monitoring/ks.yaml
