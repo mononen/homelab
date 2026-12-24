@@ -1,0 +1,307 @@
+# Grafana-managed alert rules for the Omniview services, loaded by the Grafana alert sidecar. They
+# have no contact point: they show in Grafana only. Flux substitution is disabled here: the rules
+# hold literal LogQL and Grafana template text.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alerts-omniview
+  namespace: monitoring
+  labels:
+    grafana_alert: "1"
+  annotations:
+    kustomize.toolkit.fluxcd.io/substitute: disabled
+data:
+  alerts-omniview.yaml: |
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: omniview
+        folder: Omniview
+        interval: 1m
+        rules:
+          - uid: omniview-deployment-down
+            title: Omniview deployment down
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange: {from: 600, to: 0}
+                datasourceUid: PAE45454D0EDB9216
+                model:
+                  refId: A
+                  editorMode: code
+                  expr: min by (deployment) (kube_deployment_status_replicas_available{namespace="omniview"})
+                  instant: true
+                  range: false
+                  intervalMs: 60000
+                  maxDataPoints: 43200
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: lt, params: [1]}
+            for: 10m
+            noDataState: OK
+            execErrState: Error
+            labels:
+              service: omniview
+            annotations:
+              summary: 'Deployment {{ $labels.deployment }} in namespace omniview has no available replica.'
+              __dashboardUid__: omniview-overview
+              __panelId__: "2"
+          - uid: omniview-marketplace-5xx
+            title: Omniview marketplace API 5xx
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange: {from: 600, to: 0}
+                datasourceUid: PAE45454D0EDB9216
+                model:
+                  refId: A
+                  editorMode: code
+                  expr: sum(increase(http_server_duration_milliseconds_count{job="omniview/omniview-marketplace-api",http_response_status_code=~"5.."}[10m]))
+                  instant: true
+                  range: false
+                  intervalMs: 60000
+                  maxDataPoints: 43200
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: gt, params: [5]}
+            for: 0m
+            noDataState: OK
+            execErrState: Error
+            labels:
+              service: omniview
+            annotations:
+              summary: 'The marketplace API answered {{ $values.A.Value | printf "%.0f" }} requests with a 5xx status in 10 minutes.'
+              __dashboardUid__: omniview-marketplace
+              __panelId__: "20"
+          - uid: omniview-updates-cdn-5xx
+            title: Omniview update CDN 5xx
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange: {from: 600, to: 0}
+                datasourceUid: PAE45454D0EDB9216
+                model:
+                  refId: A
+                  editorMode: code
+                  expr: sum(increase(traefik_service_requests_total{exported_service=~"omniview-omniview-update-service-cdn.*",code=~"5.."}[10m]))
+                  instant: true
+                  range: false
+                  intervalMs: 60000
+                  maxDataPoints: 43200
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: gt, params: [5]}
+            for: 0m
+            noDataState: OK
+            execErrState: Error
+            labels:
+              service: omniview
+            annotations:
+              summary: 'The update CDN answered {{ $values.A.Value | printf "%.0f" }} requests with a 5xx status in 10 minutes.'
+              __dashboardUid__: omniview-updates
+              __panelId__: "10"
+          - uid: omniview-submissions-waiting
+            title: Omniview submission waiting
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange: {from: 600, to: 0}
+                datasourceUid: PAE45454D0EDB9216
+                model:
+                  refId: A
+                  editorMode: code
+                  expr: max(omniview_marketplace_submission_oldest_pending_age_seconds)
+                  instant: true
+                  range: false
+                  intervalMs: 60000
+                  maxDataPoints: 43200
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: gt, params: [1800]}
+            for: 5m
+            noDataState: OK
+            execErrState: Error
+            labels:
+              service: omniview
+            annotations:
+              summary: 'A plugin submission waits in status pending for more than 30 minutes.'
+              __dashboardUid__: omniview-marketplace
+              __panelId__: "10"
+          - uid: omniview-validation-dlq
+            title: Omniview validation dead-letter queue
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange: {from: 600, to: 0}
+                datasourceUid: PAE45454D0EDB9216
+                model:
+                  refId: A
+                  editorMode: code
+                  expr: max(omniview_worker_queue_messages{queue="dlq",state="visible"})
+                  instant: true
+                  range: false
+                  intervalMs: 60000
+                  maxDataPoints: 43200
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: gt, params: [0]}
+            for: 5m
+            noDataState: OK
+            execErrState: Error
+            labels:
+              service: omniview
+            annotations:
+              summary: 'The validation dead-letter queue holds {{ $values.A.Value | printf "%.0f" }} messages.'
+              __dashboardUid__: omniview-marketplace
+              __panelId__: "17"
+          - uid: omniview-tunnel-degraded
+            title: Omniview tunnel degraded
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange: {from: 600, to: 0}
+                datasourceUid: PAE45454D0EDB9216
+                model:
+                  refId: A
+                  editorMode: code
+                  expr: min by (job) (sum by (job, pod) (cloudflared_tunnel_ha_connections))
+                  instant: true
+                  range: false
+                  intervalMs: 60000
+                  maxDataPoints: 43200
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: lt, params: [2]}
+            for: 10m
+            noDataState: OK
+            execErrState: Error
+            labels:
+              service: omniview
+            annotations:
+              summary: 'A pod of tunnel {{ $labels.job }} has fewer than 2 connections to the Cloudflare edge.'
+              __dashboardUid__: omniview-delivery
+              __panelId__: "15"
+          - uid: omniview-release-rejected
+            title: Omniview release rejected
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange: {from: 1800, to: 0}
+                datasourceUid: 4a6bW4vIz
+                model:
+                  refId: A
+                  editorMode: code
+                  expr: sum(count_over_time({namespace="omniview",container="omniview-update-service-api"} | json | __error__="" | event="release.status" | status="rejected" [30m]))
+                  queryType: instant
+                  intervalMs: 60000
+                  maxDataPoints: 43200
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: gt, params: [0]}
+            for: 0m
+            noDataState: OK
+            execErrState: Error
+            labels:
+              service: omniview
+            annotations:
+              summary: 'The update service rejected a release in the last 30 minutes. The release timeline shows the reason.'
+              __dashboardUid__: omniview-updates
+              __panelId__: "5"
+          - uid: omniview-sign-in-failures
+            title: Omniview sign-in failures
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange: {from: 900, to: 0}
+                datasourceUid: 4a6bW4vIz
+                model:
+                  refId: A
+                  editorMode: code
+                  expr: sum(count_over_time({namespace="omniview",container="omniview-marketplace-api"} | json | __error__="" | event="user.sign_in" | outcome="failure" [15m]))
+                  queryType: instant
+                  intervalMs: 60000
+                  maxDataPoints: 43200
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: gt, params: [10]}
+            for: 0m
+            noDataState: OK
+            execErrState: Error
+            labels:
+              service: omniview
+            annotations:
+              summary: '{{ $values.A.Value | printf "%.0f" }} marketplace sign-ins failed in 15 minutes.'
+              __dashboardUid__: omniview-activity
+              __panelId__: "4"
+          - uid: omniview-telemetry-missing
+            title: Omniview telemetry missing
+            condition: C
+            data:
+              - refId: A
+                relativeTimeRange: {from: 600, to: 0}
+                datasourceUid: PAE45454D0EDB9216
+                model:
+                  refId: A
+                  editorMode: code
+                  expr: absent(target_info{job="omniview/omniview-marketplace-api"}) or absent(target_info{job="omniview/omniview-update-service-api"})
+                  instant: true
+                  range: false
+                  intervalMs: 60000
+                  maxDataPoints: 43200
+              - refId: C
+                datasourceUid: __expr__
+                model:
+                  refId: C
+                  type: threshold
+                  expression: A
+                  conditions:
+                    - evaluator: {type: gt, params: [0]}
+            for: 15m
+            noDataState: OK
+            execErrState: Error
+            labels:
+              service: omniview
+            annotations:
+              summary: 'No OpenTelemetry metrics arrive from {{ $labels.job }}.'
+              __dashboardUid__: omniview-overview
+              __panelId__: "5"
