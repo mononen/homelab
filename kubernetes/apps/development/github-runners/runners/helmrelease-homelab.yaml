@@ -17,7 +17,7 @@ spec:
       retries: 3
   values:
     githubConfigUrl: https://github.com/mononendev
-    githubConfigSecret: github-runner-secret
+    githubConfigSecret: github-runner-secret # checkov:skip=CKV_SECRET_6:name, not a secret
     runnerScaleSetName: homelab # unique per org; also the runs-on label
     minRunners: 1
     maxRunners: 10
@@ -34,7 +34,18 @@ spec:
           - name: ci-cache-dirs
             image: registry.adoah.dev/projects/actions-runner:latest
             imagePullPolicy: IfNotPresent
-            command: ["install", "-d", "-o", "1001", "-g", "1001", "/opt/ci-cache/go", "/opt/ci-cache/go/mod", "/opt/ci-cache/go/build"]
+            command:
+              [
+                "install",
+                "-d",
+                "-o",
+                "1001",
+                "-g",
+                "1001",
+                "/opt/ci-cache/go",
+                "/opt/ci-cache/go/mod",
+                "/opt/ci-cache/go/build",
+              ]
             securityContext:
               runAsUser: 0
             volumeMounts:

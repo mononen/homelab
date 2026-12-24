@@ -3,6 +3,11 @@ apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: talos-backup
+  namespace: kube-system
+  annotations:
+    # The image is pinned by digest: do not make a backup depend on the registry.
+    checkov.io/skip1: CKV_K8S_15=The image is pinned by digest
+    checkov.io/skip2: CKV_K8S_35=talos-backup reads the S3 credentials from the environment only
 spec:
   schedule: "0 2 * * *"
   concurrencyPolicy: Forbid
@@ -14,11 +19,19 @@ spec:
       template:
         spec:
           restartPolicy: OnFailure
+          # Uses the Talos API (Secret talos-backup-secrets), not the Kubernetes API.
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
           nodeSelector:
             node-role.kubernetes.io/control-plane: ""
           containers:
             - name: talos-backup
-              image: ghcr.io/siderolabs/talos-backup:v0.1.0-beta.3-10-gb9fd478
+              image: ghcr.io/siderolabs/talos-backup:v0.1.0-beta.3-10-gb9fd478@sha256:7fc186ff37a3137f470082cb609bf1dc3bcece13dd9a6421ec09cfdf4f33ae6c
               workingDir: /tmp
               command:
                 - /talos-backup
@@ -43,9 +56,16 @@ spec:
               envFrom:
                 - secretRef:
                     name: talos-backup-s3
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 128Mi
+                limits:
+                  cpu: "2"
+                  memory: 1Gi
               securityContext:
-                runAsUser: 1000
-                runAsGroup: 1000
+                runAsUser: 65532
+                runAsGroup: 65532
                 runAsNonRoot: true
                 allowPrivilegeEscalation: false
                 readOnlyRootFilesystem: true
