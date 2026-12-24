@@ -16,6 +16,7 @@ includes:
   talos: .taskfiles/TalosTasks.yml
   flux: .taskfiles/FluxTasks.yml
   cloudflare: .taskfiles/CloudflareTasks.yml
+  hosts: .taskfiles/HostTasks.yml
 
 tasks:
   default:

@@ -32,7 +32,8 @@ Talos Linux Kubernetes cluster on Proxmox VE (apollo, ares) + Ceph, managed with
 - The 40G link is a single point of failure for the Ceph cluster network and the fabric. With the link down,
   `ignore_routes_with_linkdown` drops the host↔host `/32` routes and host Ceph public traffic falls back to VLAN 10.
 - Host config is not in this repo: `/etc/network/interfaces`, `/etc/pve/ceph.conf`, `/etc/pve/firewall/cluster.fw`
-  (fabric source `10.15.33.0/24` for Ceph/RGW ports, VRRP between `10.10.32.1`/`.2`) and keepalived on both hosts.
+  (fabric source `10.15.33.0/24` for Ceph/RGW ports and the PVE API on 8006, VRRP between `10.10.32.1`/`.2`) and
+  keepalived on both hosts. Exception: the host Alloy config (`infrastructure/hosts/alloy`, `task hosts:alloy`).
 
 ## Layout
 
@@ -42,12 +43,13 @@ Talos Linux Kubernetes cluster on Proxmox VE (apollo, ares) + Ceph, managed with
 | `infrastructure/tofu/cloudflare` | Zones' static records, Cloudflare tunnel + its ingress, Access. |
 | `infrastructure/talos/patches` | Talos config patches: `common.yaml.tftpl` (addressing by MAC, VIP, both NICs), `controlplane.yaml`, `firewall.yaml`, `gpu.yaml`. |
 | `infrastructure/rgw` | RGW user keys (`<user>.sops.env`: volsync, opentofu, stackgres-backups, talos-backup, harbor). |
+| `infrastructure/hosts/alloy` | Grafana Alloy config for both Proxmox hosts (node metrics to Mimir); `task hosts:alloy` pushes it. |
 | `kubernetes/bootstrap/helmfile.yaml` | Day-0 install of Cilium + flux-operator + FluxInstance. |
 | `kubernetes/flux/cluster` | Root Flux Kustomization `cluster-apps` → `kubernetes/apps`. |
 | `kubernetes/apps/<namespace>/<app>` | One app = `ks.yaml` (Flux Kustomization) + `app/` (HelmRelease, values, `*.sops.yaml`, VolSync). Listed in `kubernetes/apps/<namespace>/kustomization.yaml`. |
 | `kubernetes/components/cluster-settings` | Non-secret (`cluster-settings.yaml`) and secret (`cluster-secrets.sops.yaml`) substitution variables. |
 | `scripts/pg-rotate-password.sh` | New random password for a StackGres role, written straight into a sops Secret (never printed). |
-| `.taskfiles/` | `task` targets: `tofu:*`, `talos:*`, `flux:*`, `cloudflare:*`. |
+| `.taskfiles/` | `task` targets: `tofu:*`, `talos:*`, `flux:*`, `cloudflare:*`, `hosts:*`. |
 
 Tool versions are pinned in `.tool-versions` (`asdf install`). `.envrc` exports `KUBECONFIG`
 (`~/.kube/homelab-talos`), `TALOSCONFIG` (`~/.talos/config`) and `SOPS_AGE_KEY_FILE`
@@ -77,6 +79,13 @@ Never commit a plaintext credential: `pre-commit run --all-files` runs `forbid-s
 `task flux:reconcile` forces a git pull + reconcile of `cluster-apps`.
 
 ## Day-2
+
+### Host and node metrics
+
+All eight machines report node metrics as `job="node-exporter"`, `instance=<name>`: the Talos VMs through
+kube-prometheus-stack, ares and apollo through Alloy on the host (`task hosts:alloy` after a config change).
+`pve-exporter` (monitoring) reads the PVE API through the fabric VIP `10.15.33.3:8006` with the read-only
+token `pve-exporter@pve!exporter` (role `PVEAuditor`) and feeds the "Proxmox via Prometheus" dashboard.
 
 ### Traces
 

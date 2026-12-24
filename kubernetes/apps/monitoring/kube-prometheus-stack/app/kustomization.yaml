@@ -28,7 +28,6 @@ configMapGenerator:
   - name: grafana-dashboards-infrastructure
     files:
       - ./dashboards/ceph-cluster.json
-      - ./dashboards/proxmox-1.json
       - ./dashboards/proxmox-via-prometheus.json
     options:
       annotations:

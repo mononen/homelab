@@ -1,0 +1,96 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: pve-exporter
+spec:
+  interval: 1h
+  chartRef:
+    kind: OCIRepository
+    name: pve-exporter
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    controllers:
+      pve-exporter:
+        annotations:
+          reloader.stakater.com/auto: "true"
+        containers:
+          app:
+            image:
+              repository: ghcr.io/prometheus-pve/prometheus-pve-exporter
+              tag: 3.12.0
+            # PVE_USER/PVE_TOKEN_NAME/PVE_TOKEN_VALUE: API token pve-exporter@pve!exporter (role PVEAuditor on /).
+            envFrom:
+              - secretRef:
+                  name: pve-exporter
+            env:
+              # pveproxy serves its self-signed cluster certificate.
+              PVE_VERIFY_SSL: "false"
+            probes:
+              liveness: &probe
+                enabled: true
+                custom: true
+                spec:
+                  tcpSocket:
+                    port: &port 9221
+              readiness: *probe
+            resources:
+              requests:
+                cpu: 10m
+                memory: 64Mi
+              limits:
+                memory: 256Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop:
+                  - ALL
+    defaultPodOptions:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+    persistence:
+      # gunicorn worker heartbeat files (root filesystem is read-only).
+      tmp:
+        type: emptyDir
+        globalMounts:
+          - path: /tmp
+    service:
+      app:
+        ports:
+          http:
+            port: *port
+    serviceMonitor:
+      app:
+        service:
+          identifier: app
+        endpoints:
+          # One scrape of the cluster collectors covers both hosts and all guests. The target is the
+          # fabric VIP 10.15.33.3 (keepalived, either host); cluster.fw allows 8006 from 10.15.33.0/24.
+          - port: http
+            scheme: http
+            path: /pve
+            params:
+              target:
+                - 10.15.33.3
+              cluster:
+                - "1"
+              node:
+                - "0"
+            interval: 1m
+            scrapeTimeout: 30s
+            relabelings:
+              # Stable instance (PVE cluster name) for the "Proxmox via Prometheus" dashboard.
+              - action: replace
+                targetLabel: instance
+                replacement: homelab

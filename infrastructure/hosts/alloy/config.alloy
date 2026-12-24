@@ -1,0 +1,55 @@
+// Grafana Alloy on the Proxmox hosts (ares, apollo). Deploy with `task hosts:alloy`.
+// Labels match the in-cluster scrapes: job="node-exporter"/"alloy", instance=<hostname>.
+
+logging {
+    level = "warn"
+}
+
+prometheus.remote_write "mimir" {
+    endpoint {
+        url = "https://metrics.adoah.dev/api/v1/push"
+
+        basic_auth {
+            username      = "metrics"
+            password_file = "/etc/alloy/mimir-password"
+        }
+    }
+}
+
+prometheus.exporter.unix "node" {
+    disable_collectors = ["mdadm"]
+}
+
+discovery.relabel "node" {
+    targets = prometheus.exporter.unix.node.targets
+
+    rule {
+        target_label = "job"
+        replacement  = "node-exporter"
+    }
+}
+
+prometheus.scrape "node" {
+    targets         = discovery.relabel.node.output
+    forward_to      = [prometheus.remote_write.mimir.receiver]
+    job_name        = "node-exporter"
+    scrape_interval = "30s"
+}
+
+prometheus.exporter.self "alloy" { }
+
+discovery.relabel "alloy" {
+    targets = prometheus.exporter.self.alloy.targets
+
+    rule {
+        target_label = "job"
+        replacement  = "alloy"
+    }
+}
+
+prometheus.scrape "alloy" {
+    targets         = discovery.relabel.alloy.output
+    forward_to      = [prometheus.remote_write.mimir.receiver]
+    job_name        = "alloy"
+    scrape_interval = "30s"
+}

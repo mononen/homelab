@@ -42,6 +42,8 @@ spec:
     prometheus-node-exporter:
       prometheus:
         monitor:
+          # instance = node name (not <ip>:9100), so series survive node IP changes and match
+          # the Proxmox hosts (instance=ares/apollo, infrastructure/hosts/alloy/config.alloy).
           relabelings:
             - action: replace
               regex: (.*)
@@ -49,6 +51,12 @@ spec:
               sourceLabels:
                 - __meta_kubernetes_pod_node_name
               targetLabel: kubernetes_node
+            - action: replace
+              regex: (.*)
+              replacement: $1
+              sourceLabels:
+                - __meta_kubernetes_pod_node_name
+              targetLabel: instance
 
     grafana:
       enabled: true

@@ -1,0 +1,22 @@
+---
+version: "3"
+
+vars:
+  PVE_HOSTS: ares apollo
+  ALLOY_CONFIG: "{{.INFRA_DIR}}/hosts/alloy/config.alloy"
+  MIMIR_AUTH_SECRET: "{{.KUBERNETES_DIR}}/apps/monitoring/mimir/app/secret-auth.sops.yaml"
+
+tasks:
+  alloy:
+    desc: Push the Alloy config and Mimir password to the Proxmox hosts, enable and restart Alloy (HOSTS="ares apollo")
+    vars:
+      HOSTS: "{{.HOSTS | default .PVE_HOSTS}}"
+    cmds:
+      - for: { var: HOSTS }
+        cmd: |
+          set -euo pipefail
+          host=root@{{.ITEM}}.pig-tortoise.ts.net
+          sops -d --extract '["stringData"]["password"]' {{.MIMIR_AUTH_SECRET}} |
+            ssh "$host" 'install -m 0640 -o root -g alloy /dev/stdin /etc/alloy/mimir-password'
+          ssh "$host" 'install -m 0644 /dev/stdin /etc/alloy/config.alloy' < {{.ALLOY_CONFIG}}
+          ssh "$host" 'systemctl enable alloy && systemctl restart alloy && sleep 5 && systemctl is-active alloy'
