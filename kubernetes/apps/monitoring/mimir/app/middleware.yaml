@@ -6,5 +6,5 @@ metadata:
   name: mimir-basic-auth
 spec:
   basicAuth:
-    secret: mimir-auth-users
+    secret: mimir-auth-users # checkov:skip=CKV_SECRET_6:name, not a secret
     realm: Mimir

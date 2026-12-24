@@ -21,7 +21,8 @@ kind: ClusterRole
 metadata:
   name: github-runner-helm-deploy
 rules:
-  - apiGroups: ["", "apps", "batch", "networking.k8s.io", "rbac.authorization.k8s.io"]
+  - apiGroups:
+      ["", "apps", "batch", "networking.k8s.io", "rbac.authorization.k8s.io"]
     resources:
       - configmaps
       - deployments
@@ -35,7 +36,6 @@ rules:
       - serviceaccounts
       - persistentvolumeclaims
       - pods
-      - pods/log
       - jobs
       - cronjobs
       - roles
@@ -50,7 +50,7 @@ rules:
     resources: ["servicemonitors"]
     verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
   - apiGroups: [""]
-    resources: ["events"]
+    resources: ["events", "pods/log"]
     verbs: ["get", "list", "watch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1

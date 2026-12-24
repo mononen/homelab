@@ -27,5 +27,5 @@ spec:
       webHost: kube-prometheus-stack-grafana.monitoring
       secretNamespace: monitoring
       secretName: grafana-admin
-      secretUserKey: admin-user
-      secretPasswordKey: admin-password
+      secretUserKey: admin-user # checkov:skip=CKV_SECRET_6:name, not a secret
+      secretPasswordKey: admin-password # checkov:skip=CKV_SECRET_6:name, not a secret
