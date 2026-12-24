@@ -21,6 +21,9 @@ spec:
       retries: 3
   values:
     replicaCount: 2
+    metrics:
+      serviceMonitor:
+        enabled: true
     config:
       # client-id, client-secret, cookie-secret from ./secret.sops.yaml
       existingSecret: oauth2-proxy-secret # checkov:skip=CKV_SECRET_6:name, not a secret

@@ -27,3 +27,6 @@ spec:
       - 10.15.33.0/24
     bypassDnsResolution: true
     maxExpirationSeconds: "86400"
+    metrics:
+      serviceMonitor:
+        enabled: true

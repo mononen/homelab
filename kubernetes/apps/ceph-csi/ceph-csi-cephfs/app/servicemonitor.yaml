@@ -1,0 +1,15 @@
+---
+# Provisioners only: the node plugins still listen on the old VLAN 33 node address.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ceph-csi-cephfs
+spec:
+  selector:
+    matchLabels:
+      app: ceph-csi-cephfs
+      release: ceph-csi-cephfs
+      component: provisioner
+  endpoints:
+    - port: http-metrics
+      interval: 1m

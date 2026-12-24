@@ -11,6 +11,7 @@ spec:
       app.kubernetes.io/name: oauth2-proxy
   dependsOn:
     - name: pocket-id
+    - name: prometheus-operator-crds
   path: ./kubernetes/apps/security/oauth2-proxy/app
   prune: true
   sourceRef:
