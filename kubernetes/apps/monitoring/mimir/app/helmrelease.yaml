@@ -71,6 +71,7 @@ spec:
           max_global_series_per_user: 0
           ingestion_rate: 75000
           max_global_exemplars_per_user: 100000
+          compactor_blocks_retention_period: 1y
         querier:
           max_concurrent: 16
     ingester:
