@@ -88,14 +88,14 @@ spec:
                 keepBytes = "20GB"
                 keepDuration = "168h"
 
+              # No keepDuration on the size limits: it protects everything used within that time, whatever the
+              # size, and so a busy week can fill the volume.
               [[worker.oci.gcpolicy]]
                 keepBytes = "40GB"
-                keepDuration = "168h"
 
               [[worker.oci.gcpolicy]]
                 all = true
                 keepBytes = "40GB"
-                keepDuration = "168h"
     persistence:
       config:
         type: configMap
