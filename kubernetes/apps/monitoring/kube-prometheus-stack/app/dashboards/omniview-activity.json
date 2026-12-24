@@ -87,28 +87,19 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Requests"
+              "Value #A": "Requests"
             },
             "indexByName": {
               "ip": 0,
               "country": 1,
               "ua": 2,
-              "Requests": 3
+              "Value #A": 3
             }
           }
         },
@@ -275,27 +266,18 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Requests"
+              "Value #A": "Requests"
             },
             "indexByName": {
               "user_id": 0,
               "auth_type": 1,
-              "Requests": 2
+              "Value #A": 2
             }
           }
         },
@@ -446,29 +428,20 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Sign-ins"
+              "Value #A": "Sign-ins"
             },
             "indexByName": {
               "user_id": 0,
               "username": 1,
               "provider": 2,
               "outcome": 3,
-              "Sign-ins": 4
+              "Value #A": 4
             }
           }
         },
@@ -633,29 +606,20 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Requests"
+              "Value #A": "Requests"
             },
             "indexByName": {
               "ip": 0,
               "country": 1,
               "status": 2,
               "route": 3,
-              "Requests": 4
+              "Value #A": 4
             }
           }
         },
@@ -851,29 +815,20 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Count"
+              "Value #A": "Count"
             },
             "indexByName": {
               "actor_id": 0,
               "action": 1,
               "resource_type": 2,
               "resource_id": 3,
-              "Count": 4
+              "Value #A": 4
             }
           }
         },
@@ -1034,22 +989,13 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Count"
+              "Value #A": "Count"
             },
             "indexByName": {
               "event": 0,
@@ -1058,7 +1004,7 @@
               "status": 3,
               "action": 4,
               "actor": 5,
-              "Count": 6
+              "Value #A": 6
             }
           }
         },
@@ -1246,22 +1192,13 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Downloads"
+              "Value #A": "Downloads"
             },
             "indexByName": {
               "plugin_id": 0,
@@ -1270,7 +1207,7 @@
               "ip": 3,
               "country": 4,
               "user_id": 5,
-              "Downloads": 6
+              "Value #A": 6
             }
           }
         },

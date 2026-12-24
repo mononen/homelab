@@ -87,29 +87,19 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Downloads",
-              "Value": "Downloads"
+              "Value #A": "Downloads"
             },
             "indexByName": {
               "plugin_id": 0,
               "version": 1,
               "arch": 2,
-              "Downloads": 3
+              "Value #A": 3
             }
           }
         },
@@ -1030,24 +1020,23 @@
     },
     {
       "type": "timeseries",
-      "title": "Validations per hour by outcome",
-      "description": "passed, failed (a check failed) or error (the worker failed).",
+      "title": "Validation results per hour",
+      "description": "Results that the worker posted. A worker error posts no result. Log lines are exact; the counter loses the first result after each pod start.",
       "datasource": {
-        "type": "prometheus",
-        "uid": "PAE45454D0EDB9216"
+        "type": "loki",
+        "uid": "4a6bW4vIz"
       },
       "targets": [
         {
           "datasource": {
-            "type": "prometheus",
-            "uid": "PAE45454D0EDB9216"
+            "type": "loki",
+            "uid": "4a6bW4vIz"
           },
           "editorMode": "code",
-          "expr": "sum by (outcome) (increase(omniview_worker_validation_duration_seconds_count[1h]))",
-          "legendFormat": "{{outcome}}",
-          "range": true,
-          "instant": false,
-          "interval": "1h",
+          "expr": "sum by (passed) (count_over_time({namespace=\"omniview\",container=\"omniview-marketplace-worker\"} | json | __error__=\"\" | msg=\"posting validation results\" [1h]))",
+          "legendFormat": "passed={{passed}}",
+          "queryType": "range",
+          "step": "1h",
           "refId": "A"
         }
       ],
@@ -2136,26 +2125,17 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Views"
+              "Value #A": "Views"
             },
             "indexByName": {
               "route": 0,
-              "Views": 1
+              "Value #A": 1
             }
           }
         },
@@ -2281,27 +2261,18 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Calls"
+              "Value #A": "Calls"
             },
             "indexByName": {
               "tool": 0,
               "client_name": 1,
-              "Calls": 2
+              "Value #A": 2
             }
           }
         },

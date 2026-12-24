@@ -567,28 +567,19 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Downloads"
+              "Value #A": "Downloads"
             },
             "indexByName": {
               "channel": 0,
               "version": 1,
               "artifact": 2,
-              "Downloads": 3
+              "Value #A": 3
             }
           }
         },
@@ -906,26 +897,17 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Requests"
+              "Value #A": "Requests"
             },
             "indexByName": {
               "path": 0,
-              "Requests": 1
+              "Value #A": 1
             }
           }
         },
@@ -1044,7 +1026,7 @@
     {
       "type": "stat",
       "title": "Edge requests",
-      "description": "Requests at the Cloudflare edge per host, today and yesterday (UTC). Data from the edge exporter (slice F); No data until it runs.",
+      "description": "Requests at the Cloudflare edge per host, today and yesterday (UTC). Data from the edge exporter; no data until it runs.",
       "datasource": {
         "type": "prometheus",
         "uid": "PAE45454D0EDB9216"
@@ -1106,7 +1088,7 @@
     {
       "type": "stat",
       "title": "Edge bytes",
-      "description": "Bytes sent by the Cloudflare edge per host, today and yesterday (UTC). Data from the edge exporter (slice F); No data until it runs.",
+      "description": "Bytes sent by the Cloudflare edge per host, today and yesterday (UTC). Data from the edge exporter; no data until it runs.",
       "datasource": {
         "type": "prometheus",
         "uid": "PAE45454D0EDB9216"
@@ -1168,7 +1150,7 @@
     {
       "type": "stat",
       "title": "Cache hit share",
-      "description": "Share of edge requests answered from the Cloudflare cache, per window. Data from the edge exporter (slice F); No data until it runs.",
+      "description": "Share of edge requests answered from the Cloudflare cache, per window. Data from the edge exporter; no data until it runs.",
       "datasource": {
         "type": "prometheus",
         "uid": "PAE45454D0EDB9216"
@@ -1239,7 +1221,7 @@
     {
       "type": "table",
       "title": "Edge complete downloads by version",
-      "description": "Release files at the edge: status 200 counts complete downloads; the desktop updater uses 206 ranges, so their bytes are shown. Data from the edge exporter (slice F); No data until it runs.",
+      "description": "Release files at the edge: status 200 counts complete downloads; the desktop updater uses 206 ranges, so their bytes are shown. Data from the edge exporter; no data until it runs.",
       "datasource": {
         "type": "prometheus",
         "uid": "PAE45454D0EDB9216"
@@ -1449,7 +1431,7 @@
     {
       "type": "bargauge",
       "title": "Edge requests by country today",
-      "description": "Top countries at the edge today (UTC). Data from the edge exporter (slice F); No data until it runs.",
+      "description": "Top countries at the edge today (UTC). Data from the edge exporter; no data until it runs.",
       "datasource": {
         "type": "prometheus",
         "uid": "PAE45454D0EDB9216"
@@ -1513,7 +1495,7 @@
     {
       "type": "table",
       "title": "Edge plugin downloads",
-      "description": "Plugin archives at the edge with status 200. Data from the edge exporter (slice F); No data until it runs.",
+      "description": "Plugin archives at the edge with status 200. Data from the edge exporter; no data until it runs.",
       "datasource": {
         "type": "prometheus",
         "uid": "PAE45454D0EDB9216"
@@ -1696,7 +1678,7 @@
     {
       "type": "stat",
       "title": "Exporter freshness",
-      "description": "Time since the last successful Cloudflare query; truncated queries. Data from the edge exporter (slice F); No data until it runs.",
+      "description": "Time since the last successful Cloudflare query, and truncated queries. No data until the edge exporter runs.",
       "datasource": {
         "type": "prometheus",
         "uid": "PAE45454D0EDB9216"
@@ -1720,7 +1702,7 @@
             "uid": "PAE45454D0EDB9216"
           },
           "editorMode": "code",
-          "expr": "max(omniview_edge_truncated) or vector(0)",
+          "expr": "max(omniview_edge_truncated)",
           "legendFormat": "truncated",
           "range": false,
           "instant": true,
@@ -1811,28 +1793,19 @@
       ],
       "transformations": [
         {
-          "id": "reduce",
-          "options": {
-            "reducers": ["lastNotNull"],
-            "labelsToFields": true,
-            "mode": "seriesToRows",
-            "includeTimeField": false
-          }
-        },
-        {
           "id": "organize",
           "options": {
             "excludeByName": {
               "Time": true
             },
             "renameByName": {
-              "Last *": "Requests"
+              "Value #A": "Requests"
             },
             "indexByName": {
               "app_version": 0,
               "os": 1,
               "goarch": 2,
-              "Requests": 3
+              "Value #A": 3
             }
           }
         },
