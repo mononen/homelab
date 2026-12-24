@@ -37,6 +37,10 @@ spec:
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-production
           external-dns.home.arpa/lan-public: "true"
+    metrics:
+      enabled: true
+      serviceMonitor:
+        enabled: true
     # jobservice mounts an RWO volume.
     updateStrategy:
       type: Recreate
