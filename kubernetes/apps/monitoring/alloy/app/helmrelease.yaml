@@ -34,6 +34,8 @@ spec:
               type: DirectoryOrCreate
     alloy:
       enableReporting: false
+      clustering:
+        enabled: true
       # Tail positions survive pod restarts (no re-shipping of whole log files).
       storagePath: /var/lib/alloy/data
       mounts:
@@ -121,6 +123,15 @@ spec:
               replacement   = "/var/log/pods/*$1/*.log"
               target_label  = "__path__"
             }
+            // Static pods (kube-apiserver, controller-manager, scheduler): the log directory
+            // carries the config hash, not the UID of the mirror pod.
+            rule {
+              source_labels = ["__meta_kubernetes_pod_annotationpresent_kubernetes_io_config_hash", "__meta_kubernetes_pod_annotation_kubernetes_io_config_hash", "__meta_kubernetes_pod_container_name"]
+              separator     = "/"
+              regex         = "true/(.*)/(.*)"
+              replacement   = "/var/log/pods/*$1/$2/*.log"
+              target_label  = "__path__"
+            }
           }
 
           local.file_match "pods" {
@@ -137,10 +148,62 @@ spec:
             forward_to = [loki.write.loki.receiver]
           }
 
+          // Talos services and the kernel write to /var/log/<service>.log on every node. Not collected:
+          // auditd, dns-resolve-cache and the Kubernetes API audit log (volume).
+          local.file_match "talos" {
+            path_targets = [{
+              "__path__"  = "/var/log/{apid,containerd,controller-runtime,cri,etcd,kernel,kubelet,machined,syslogd,trustd,udevd}.log",
+              "job"       = "talos",
+              "node_name" = sys.env("HOSTNAME"),
+            }]
+          }
+
+          loki.source.file "talos" {
+            targets       = local.file_match.talos.targets
+            tail_from_end = true
+            forward_to    = [loki.process.talos.receiver]
+          }
+
+          loki.process "talos" {
+            stage.regex {
+              source     = "filename"
+              expression = "^/var/log/(?P<app>.+)\\.log$"
+            }
+            stage.labels {
+              values = { app = "" }
+            }
+            stage.label_drop {
+              values = ["filename"]
+            }
+            // The Talos dashboard on the console polls machined every few seconds.
+            stage.match {
+              selector = "{app=\"machined\"} |= \"match with service \\\"dashboard\\\"\""
+              action   = "drop"
+            }
+            stage.match {
+              selector = "{app=\"controller-runtime\"} |= \" DEBUG \""
+              action   = "drop"
+            }
+            forward_to = [loki.write.loki.receiver]
+          }
+
+          // Clustering makes one of the pods collect the events of all namespaces.
+          loki.source.kubernetes_events "cluster" {
+            job_name   = "kubernetes-events"
+            log_format = "json"
+            clustering {
+              enabled = true
+            }
+            forward_to = [loki.write.loki.receiver]
+          }
+
           loki.write "loki" {
             endpoint {
               url       = "http://loki-gateway.monitoring.svc.cluster.local/loki/api/v1/push"
               tenant_id = "cluster"
+              // About 2 hours of retries; the default (10) drops the batch after a few minutes.
+              max_backoff_period  = "5m"
+              max_backoff_retries = 30
             }
             external_labels = {
               cluster = "homelab",
