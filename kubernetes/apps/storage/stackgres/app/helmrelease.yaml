@@ -24,8 +24,37 @@ spec:
     # Embeds the StackGres dashboards of monitoring/kube-prometheus-stack Grafana in the Web Console.
     grafana:
       autoEmbed: true
+      # Written into the dashboards as datasource uid: the uid of Mimir in kube-prometheus-stack.
+      datasourceName: PAE45454D0EDB9216
       webHost: kube-prometheus-stack-grafana.monitoring
       secretNamespace: monitoring
       secretName: grafana-admin
       secretUserKey: admin-user # checkov:skip=CKV_SECRET_6:name, not a secret
       secretPasswordKey: admin-password # checkov:skip=CKV_SECRET_6:name, not a secret
+    # Serializing about 60k series took longer than the 10 s scrape timeout. The abandoned scrapes
+    # piled up until the collector ran out of memory.
+    collector:
+      resources:
+        requests:
+          cpu: 250m
+          memory: 1Gi
+        limits:
+          cpu: "2"
+          memory: 4Gi
+      config:
+        processors:
+          # One series per index or table, 6 to 11 metrics each; no dashboard uses them.
+          filter/per-relation:
+            error_mode: ignore
+            metric_conditions:
+              - IsMatch(metric.name, "^pg_(stat_user_indexes|statio_user_indexes|statio_user_tables)_.*")
+        exporters:
+          prometheus:
+            # Keep the exporter names: the StackGres dashboards query them without "_total".
+            translation_strategy: UnderscoreEscapingWithoutSuffixes
+        service:
+          pipelines:
+            metrics:
+              processors:
+                - memory_limiter
+                - filter/per-relation

@@ -1125,7 +1125,7 @@
         "multi": false,
         "name": "host",
         "options": [],
-        "query": "label_values(up{job=~\"postgres.*\"},instance)",
+        "query": "label_values(pg_stat_database_tup_fetched, instance)",
         "refresh": 1,
         "regex": "",
         "sort": 0,
@@ -1133,7 +1133,8 @@
         "tags": [],
         "tagsQuery": "",
         "type": "query",
-        "useTags": false
+        "useTags": false,
+        "definition": "label_values(pg_stat_database_tup_fetched, instance)"
       },
       {
         "allValue": ".*",
