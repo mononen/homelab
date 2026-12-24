@@ -55,6 +55,7 @@ configMapGenerator:
     files:
       - ./dashboards/omniview-overview.json
       - ./dashboards/omniview-marketplace.json
+      - ./dashboards/omniview-updates.json
     options:
       annotations:
         grafana_folder: Omniview
