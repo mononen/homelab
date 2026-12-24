@@ -49,6 +49,8 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: bastion-loki
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: monitoring-loki-tenant@kubernetescrd
 spec:
   ingressClassName: internal
   rules:
@@ -92,6 +94,16 @@ spec:
         - bastion.${SECRET_DOMAIN}
         - telemetry.${SECRET_DOMAIN}
 ---
+# Loki runs with auth_enabled and rejects requests without a tenant (401).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: loki-tenant
+spec:
+  headers:
+    customRequestHeaders:
+      X-Scope-OrgID: cluster
+---
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
@@ -105,7 +117,7 @@ kind: Ingress
 metadata:
   name: bastion-otlp-logs
   annotations:
-    traefik.ingress.kubernetes.io/router.middlewares: monitoring-loki-otlp-logs@kubernetescrd
+    traefik.ingress.kubernetes.io/router.middlewares: monitoring-loki-otlp-logs@kubernetescrd,monitoring-loki-tenant@kubernetescrd
 spec:
   ingressClassName: internal
   rules:
