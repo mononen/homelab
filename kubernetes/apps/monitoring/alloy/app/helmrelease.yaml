@@ -147,7 +147,7 @@ spec:
             }
           }
 
-          otelcol.receiver.otlp "traces" {
+          otelcol.receiver.otlp "default" {
             grpc {
               endpoint = "0.0.0.0:4317"
             }
@@ -155,7 +155,8 @@ spec:
               endpoint = "0.0.0.0:4318"
             }
             output {
-              traces = [otelcol.processor.batch.traces.input]
+              traces  = [otelcol.processor.batch.traces.input]
+              metrics = [otelcol.processor.batch.metrics.input]
             }
           }
 
@@ -171,6 +172,27 @@ spec:
               tls {
                 insecure = true
               }
+            }
+          }
+
+          otelcol.processor.batch "metrics" {
+            output {
+              metrics = [otelcol.exporter.prometheus.mimir.input]
+            }
+          }
+
+          otelcol.exporter.prometheus "mimir" {
+            forward_to = [prometheus.remote_write.mimir.receiver]
+          }
+
+          // No replica label: Mimir accepts these samples without HA deduplication.
+          prometheus.remote_write "mimir" {
+            external_labels = {
+              cluster = "homelab-talos",
+            }
+            endpoint {
+              url            = "http://mimir-gateway.monitoring.svc.cluster.local/api/v1/push"
+              send_exemplars = true
             }
           }
     serviceMonitor:
