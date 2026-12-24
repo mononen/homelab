@@ -26,3 +26,8 @@ spec:
       limits:
         cpu: 500m
         memory: 256Mi
+    # The controller passes the listener values to every listener pod.
+    metrics:
+      controllerManagerAddr: ":8080"
+      listenerAddr: ":8080"
+      listenerEndpoint: "/metrics"
