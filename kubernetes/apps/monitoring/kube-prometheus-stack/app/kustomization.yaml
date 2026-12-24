@@ -6,6 +6,7 @@ resources:
   - ./secret-google-oauth.sops.yaml
   - ./secret-db.sops.yaml
   - ./datasources.yaml
+  - ./alerts-omniview.yaml
   - ./helmrelease.yaml
   - ./replicationsource.yaml
   - ./volsync-secret.sops.yaml
