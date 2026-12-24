@@ -1218,7 +1218,7 @@
     {
       "type": "timeseries",
       "title": "Tunnel HA connections",
-      "description": "Connections to the Cloudflare edge per tunnel pod. Alert below 2 per pod.",
+      "description": "Connections to the Cloudflare edge of the pod with the fewest connections, per tunnel. Alert below 2 per pod.",
       "datasource": {
         "type": "prometheus",
         "uid": "PAE45454D0EDB9216"
@@ -1230,8 +1230,8 @@
             "uid": "PAE45454D0EDB9216"
           },
           "editorMode": "code",
-          "expr": "sum by (namespace, pod) (cloudflared_tunnel_ha_connections)",
-          "legendFormat": "{{namespace}}/{{pod}}",
+          "expr": "min by (namespace, workload) (label_replace(sum by (namespace, pod) (cloudflared_tunnel_ha_connections), \"workload\", \"$1\", \"pod\", \"(.+)-[a-z0-9]+-[a-z0-9]{5}\"))",
+          "legendFormat": "{{namespace}}/{{workload}}",
           "range": true,
           "instant": false,
           "refId": "A"
