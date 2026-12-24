@@ -43,11 +43,13 @@ spec:
           memory: 4Gi
       config:
         processors:
-          # One series per index or table, 6 to 11 metrics each; no dashboard uses them.
+          # Metrics with one series per index or table that no dashboard uses.
           filter/per-relation:
             error_mode: ignore
             metric_conditions:
               - IsMatch(metric.name, "^pg_(stat_user_indexes|statio_user_indexes|statio_user_tables)_.*")
+              - IsMatch(metric.name, "^pg_stat_user_tables_(idx_tup_fetch|n_tup_hot_upd|n_mod_since_analyze|n_ins_since_vacuum|last_vacuum|last_analyze|last_autoanalyze|.*_count)$")
+              - IsMatch(metric.name, "^pg_table_bloat_(is_na|fillfactor|extra_ratio|real_size)$")
         exporters:
           prometheus:
             # Keep the exporter names: the StackGres dashboards query them without "_total".
