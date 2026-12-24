@@ -70,6 +70,7 @@ spec:
           ha_replica_label: prometheus_replica
           max_global_series_per_user: 0
           ingestion_rate: 75000
+          max_global_exemplars_per_user: 100000
         querier:
           max_concurrent: 16
     ingester:
