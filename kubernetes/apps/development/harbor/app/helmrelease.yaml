@@ -46,7 +46,7 @@ spec:
       type: Recreate
     # Shared Secret harbor-secret (secret.sops.yaml): HARBOR_ADMIN_PASSWORD, secretKey,
     # REDIS_PASSWORD, REGISTRY_PASSWD, REGISTRY_HTPASSWD.
-    existingSecretAdminPassword: harbor-secret
+    existingSecretAdminPassword: harbor-secret # checkov:skip=CKV_SECRET_6:name, not a secret
     existingSecretSecretKey: harbor-secret
     registry:
       credentials:

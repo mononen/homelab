@@ -31,10 +31,7 @@
       "icon": "external link",
       "includeVars": true,
       "keepTime": true,
-      "tags": [
-        "kubernetes",
-        "lens"
-      ],
+      "tags": ["kubernetes", "lens"],
       "targetBlank": false,
       "title": "Kubernetes Lens",
       "tooltip": "",
@@ -320,12 +317,8 @@
         "footer": {
           "countRows": false,
           "enablePagination": false,
-          "fields": [
-            "Value"
-          ],
-          "reducer": [
-            "sum"
-          ],
+          "fields": ["Value"],
+          "reducer": ["sum"],
           "show": false
         },
         "showHeader": true,
@@ -434,10 +427,7 @@
   "revision": 1,
   "schemaVersion": 38,
   "style": "dark",
-  "tags": [
-    "kubernetes",
-    "lens"
-  ],
+  "tags": ["kubernetes", "lens"],
   "templating": {
     "list": [
       {
@@ -470,12 +460,8 @@
       {
         "current": {
           "selected": false,
-          "text": [
-            "games"
-          ],
-          "value": [
-            "games"
-          ]
+          "text": ["games"],
+          "value": ["games"]
         },
         "datasource": {
           "type": "prometheus",
