@@ -31,6 +31,7 @@ spec:
       app.kubernetes.io/name: cilium
   dependsOn:
     - name: cilium
+    - name: prometheus-operator-crds
   path: ./kubernetes/apps/kube-system/cilium/config
   prune: true
   sourceRef:

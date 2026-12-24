@@ -50,8 +50,18 @@ cgroup:
   autoMount:
     enabled: false
   hostRoot: /sys/fs/cgroup
+# The PodMonitors are in ../config: this file is also used before the Prometheus CRDs exist.
+prometheus:
+  enabled: true
 hubble:
   enabled: true
+  metrics:
+    enabled:
+      - dns
+      - drop
+      - tcp
+      - flow
+      - icmp
   relay:
     enabled: true
     rollOutPods: true
