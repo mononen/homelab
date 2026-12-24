@@ -6,3 +6,4 @@ kind: Kustomization
 resources:
   - ./secret.sops.yaml
   - ./secret-db.sops.yaml
+  - ./secret-cloudflare-analytics.sops.yaml
