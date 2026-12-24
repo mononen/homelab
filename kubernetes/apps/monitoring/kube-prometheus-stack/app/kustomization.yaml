@@ -53,6 +53,7 @@ configMapGenerator:
       annotations:
         grafana_folder: Media
   - name: grafana-dashboards-omniview
+    namespace: monitoring
     files:
       - ./dashboards/omniview-overview.json
       - ./dashboards/omniview-marketplace.json
