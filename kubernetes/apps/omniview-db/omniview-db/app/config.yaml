@@ -38,7 +38,7 @@ spec:
     archive_timeout: 60s
     autovacuum_work_mem: 128MB
     maintenance_work_mem: 256MB
-    max_connections: "100"
+    max_connections: "200"
     shared_buffers: 1GB
 ---
 apiVersion: stackgres.io/v1
@@ -49,10 +49,13 @@ spec:
   pgBouncer:
     pgbouncer.ini:
       pgbouncer:
-        # Per database and role. Two application databases stay below max_connections.
+        # Per database and role.
         default_pool_size: "40"
         ignore_startup_parameters: extra_float_digits
         max_client_conn: "1000"
+        # Over all databases. Two application roles, the PgBouncer auth queries (up to 45 more) and the
+        # StackGres sidecars together stay below max_connections.
+        max_user_connections: "45"
         pool_mode: session
 ---
 apiVersion: stackgres.io/v1beta1

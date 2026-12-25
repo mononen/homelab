@@ -1,5 +1,6 @@
 ---
-# Applications reach only PgBouncer (6432, Service port 5432).
+# Applications reach only PgBouncer (6432, Service port 5432). The rule trusts a pod label: everything that can
+# create pods in the namespace omniview, such as its CI runner, can pass it. The role passwords are the real limit.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

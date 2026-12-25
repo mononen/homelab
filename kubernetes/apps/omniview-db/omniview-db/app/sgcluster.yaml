@@ -27,7 +27,8 @@ spec:
   managedSql:
     scripts:
       - sgScript: omniview-databases
-  # A commit waits for one replica, so a failover keeps every committed transaction.
+  # A commit waits for one replica, so a failover keeps every committed transaction. With no replica left,
+  # the primary still accepts writes, and Patroni does not promote a replica that misses them.
   replication:
     mode: sync
     role: ha-read

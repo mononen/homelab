@@ -1,6 +1,7 @@
 ---
 # One role and one database per application. The roles get LOGIN and a password from
 # scripts/pg-rotate-password.sh, so no password is in this file.
+# Append only: an edited entry runs again and fails because the object exists, which blocks every later entry.
 # Server-side apply merges the entries by id: keep each id unique and never reuse one.
 apiVersion: stackgres.io/v1
 kind: SGScript
@@ -26,3 +27,7 @@ spec:
     - id: 5
       name: revoke-public-omniview-updates
       script: REVOKE CONNECT, TEMPORARY ON DATABASE omniview_updates FROM PUBLIC;
+    - id: 6
+      # The metrics exporter connects to every database as monitor, which is not a superuser.
+      name: grant-connect-monitor
+      script: GRANT CONNECT ON DATABASE omniview_marketplace, omniview_updates TO monitor;

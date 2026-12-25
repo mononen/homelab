@@ -195,7 +195,8 @@ re-plans another VM.
 
 `scripts/pg-rotate-password.sh <sgcluster> <role> kubernetes/apps/<ns>/<app>/app/secret-db.sops.yaml <secret> <key>`
 (SGClusters: `storage/ops`, `production/prd-db-cluster`, `media/media-db-cluster`, `omniview-db/omniview-db`). Apps read the password
-from Secret `<app>-db`, key `password`; reloader restarts them.
+from Secret `<app>-db`, key `password`; reloader restarts them. Exception: reloader does not restart the
+Omniview APIs. After a rotation, reconcile the Secret and restart them by hand.
 
 ## Apps and DNS
 
