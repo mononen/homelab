@@ -717,7 +717,7 @@
     {
       "type": "timeseries",
       "title": "Channel polls",
-      "description": "Requests for /channels/<channel>.json per channel (update checks of the app).",
+      "description": "Requests for /channels/<channel>.json per channel that reach the origin. Cloudflare answers most update checks of the app from its cache.",
       "datasource": {
         "type": "loki",
         "uid": "4a6bW4vIz"
