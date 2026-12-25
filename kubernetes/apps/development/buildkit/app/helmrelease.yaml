@@ -28,7 +28,7 @@ spec:
           volumeClaimTemplates:
             - name: buildkit-data
               accessMode: ReadWriteOnce
-              size: 50Gi
+              size: 75Gi
               storageClass: ceph-rbd
               globalMounts:
                 - path: /var/lib/buildkit
