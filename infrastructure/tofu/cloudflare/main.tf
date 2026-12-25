@@ -171,7 +171,7 @@ resource "cloudflare_dns_record" "omniview_updates_origin" {
   zone_id = local.zone_ids["mononen.dev"]
   name    = "omniview-updates-origin.mononen.dev"
   type    = "CNAME"
-  content = local.tunnel_cname
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.omniview_updates.id}.cfargotunnel.com"
   proxied = true
   ttl     = 1
   comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
