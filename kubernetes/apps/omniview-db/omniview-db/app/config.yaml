@@ -11,20 +11,20 @@ spec:
     cpu: 500m
     memory: 1Gi
     containers:
-      backup.create-backup: {cpu: 100m, memory: 256Mi}
-      cluster-controller: {cpu: 50m, memory: 256Mi}
-      dbops.run-dbops: {cpu: 100m, memory: 256Mi}
-      dbops.set-dbops-result: {cpu: 50m, memory: 64Mi}
-      pgbouncer: {cpu: 25m, memory: 32Mi}
-      postgres-util: {cpu: 10m, memory: 32Mi}
-      prometheus-postgres-exporter: {cpu: 25m, memory: 64Mi}
+      backup.create-backup: { cpu: 100m, memory: 256Mi }
+      cluster-controller: { cpu: 50m, memory: 256Mi }
+      dbops.run-dbops: { cpu: 100m, memory: 256Mi }
+      dbops.set-dbops-result: { cpu: 50m, memory: 64Mi }
+      pgbouncer: { cpu: 25m, memory: 32Mi }
+      postgres-util: { cpu: 10m, memory: 32Mi }
+      prometheus-postgres-exporter: { cpu: 25m, memory: 64Mi }
     initContainers:
-      cluster-reconciliation-cycle: {cpu: 100m, memory: 256Mi}
-      dbops.set-dbops-running: {cpu: 50m, memory: 64Mi}
-      major-version-upgrade: {cpu: 500m, memory: 1Gi}
-      reset-patroni: {cpu: 100m, memory: 256Mi}
-      setup-filesystem: {cpu: 100m, memory: 256Mi}
-      setup-io-limits: {cpu: 100m, memory: 256Mi}
+      cluster-reconciliation-cycle: { cpu: 100m, memory: 256Mi }
+      dbops.set-dbops-running: { cpu: 50m, memory: 64Mi }
+      major-version-upgrade: { cpu: 500m, memory: 1Gi }
+      reset-patroni: { cpu: 100m, memory: 256Mi }
+      setup-filesystem: { cpu: 100m, memory: 256Mi }
+      setup-io-limits: { cpu: 100m, memory: 256Mi }
 ---
 # Everything not listed uses the StackGres default.
 apiVersion: stackgres.io/v1

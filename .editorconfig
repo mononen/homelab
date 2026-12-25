@@ -1,0 +1,7 @@
+root = true
+
+# shfmt reads this file. Spaces, because the remove-tabs pre-commit hook rejects tabs.
+[*.sh]
+indent_style = space
+indent_size = 2
+switch_case_indent = true
