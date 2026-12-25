@@ -13,6 +13,7 @@ case "${DB}" in
   ops) NS="${NS:-storage}" ;;
   prd-db-cluster) NS="${NS:-production}" ;;
   media-db-cluster) NS="${NS:-media}" ;;
+  omniview-db) NS="${NS:-omniview-db}" ;;
   *) NS="${NS:?unknown cluster ${DB}; set NS}" ;;
 esac
 NEW_KUBECONFIG="${NEW_KUBECONFIG:-${HOME}/.kube/homelab-talos}"

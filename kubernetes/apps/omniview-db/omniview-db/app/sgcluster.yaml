@@ -1,0 +1,39 @@
+---
+apiVersion: stackgres.io/v1
+kind: SGCluster
+metadata:
+  name: omniview-db
+spec:
+  instances: 3
+  profile: production
+  postgres:
+    version: "18"
+    flavor: vanilla
+  sgInstanceProfile: small
+  pods:
+    persistentVolume:
+      size: 50Gi
+      storageClass: ceph-rbd
+  configurations:
+    sgPostgresConfig: postgres-18
+    sgPoolingConfig: default
+    observability:
+      prometheusAutobind: true
+    backups:
+      - sgObjectStorage: rgw
+        cronSchedule: "0 3 * * *"
+        retention: 30
+        compression: lz4
+  managedSql:
+    scripts:
+      - sgScript: omniview-databases
+  # A commit waits for one replica, so a failover keeps every committed transaction.
+  replication:
+    mode: sync
+    role: ha-read
+    syncInstances: 1
+  postgresServices:
+    primary:
+      type: ClusterIP
+    replicas:
+      type: ClusterIP

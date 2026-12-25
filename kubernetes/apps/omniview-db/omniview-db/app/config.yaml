@@ -1,0 +1,77 @@
+---
+apiVersion: stackgres.io/v1
+kind: SGInstanceProfile
+metadata:
+  name: small
+# Without explicit requests StackGres requests the full limit in every init container.
+spec:
+  cpu: "2"
+  memory: 4Gi
+  requests:
+    cpu: 500m
+    memory: 1Gi
+    containers:
+      backup.create-backup: {cpu: 100m, memory: 256Mi}
+      cluster-controller: {cpu: 50m, memory: 256Mi}
+      dbops.run-dbops: {cpu: 100m, memory: 256Mi}
+      dbops.set-dbops-result: {cpu: 50m, memory: 64Mi}
+      pgbouncer: {cpu: 25m, memory: 32Mi}
+      postgres-util: {cpu: 10m, memory: 32Mi}
+      prometheus-postgres-exporter: {cpu: 25m, memory: 64Mi}
+    initContainers:
+      cluster-reconciliation-cycle: {cpu: 100m, memory: 256Mi}
+      dbops.set-dbops-running: {cpu: 50m, memory: 64Mi}
+      major-version-upgrade: {cpu: 500m, memory: 1Gi}
+      reset-patroni: {cpu: 100m, memory: 256Mi}
+      setup-filesystem: {cpu: 100m, memory: 256Mi}
+      setup-io-limits: {cpu: 100m, memory: 256Mi}
+---
+# Everything not listed uses the StackGres default.
+apiVersion: stackgres.io/v1
+kind: SGPostgresConfig
+metadata:
+  name: postgres-18
+spec:
+  postgresVersion: "18"
+  postgresql.conf:
+    # Bounds the data loss of a restore on a quiet database to about one minute.
+    archive_timeout: 60s
+    autovacuum_work_mem: 128MB
+    maintenance_work_mem: 256MB
+    max_connections: "100"
+    shared_buffers: 1GB
+---
+apiVersion: stackgres.io/v1
+kind: SGPoolingConfig
+metadata:
+  name: default
+spec:
+  pgBouncer:
+    pgbouncer.ini:
+      pgbouncer:
+        # Per database and role. Two application databases stay below max_connections.
+        default_pool_size: "40"
+        ignore_startup_parameters: extra_float_digits
+        max_client_conn: "1000"
+        pool_mode: session
+---
+apiVersion: stackgres.io/v1beta1
+kind: SGObjectStorage
+metadata:
+  name: rgw
+# Same Ceph cluster as the database volumes: this is not an off-site backup.
+spec:
+  type: s3Compatible
+  s3Compatible:
+    bucket: stackgres-backups
+    endpoint: http://10.10.32.3:7480
+    enablePathStyleAddressing: true
+    region: k8s
+    awsCredentials:
+      secretKeySelectors:
+        accessKeyId:
+          name: stackgres-backups-s3
+          key: accessKeyId
+        secretAccessKey:
+          name: stackgres-backups-s3
+          key: secretAccessKey

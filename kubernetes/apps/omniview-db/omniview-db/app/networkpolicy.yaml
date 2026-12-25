@@ -1,0 +1,35 @@
+---
+# Applications reach only PgBouncer (6432, Service port 5432).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: omniview-db
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    # Replication, Patroni, backup and restore jobs.
+    - from:
+        - podSelector: {}
+    # StackGres operator, REST API and metrics collector.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: storage
+          podSelector:
+            matchExpressions:
+              - key: app
+                operator: In
+                values: [stackgres-operator, StackGresConfig]
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: omniview
+          podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [omniview-marketplace-api, omniview-update-service-api]
+      ports:
+        - port: 6432
+          protocol: TCP

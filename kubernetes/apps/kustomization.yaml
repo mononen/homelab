@@ -16,5 +16,6 @@ resources:
   - ./vpn
   - ./development
   - ./omniview
+  - ./omniview-db
   - ./games
   - ./default

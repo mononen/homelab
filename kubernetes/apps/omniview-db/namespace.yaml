@@ -1,0 +1,12 @@
+---
+# Separate from the namespace omniview: the omniviewdev CI runner can read every Secret there
+# (../omniview/ci-deploy-rbac.yaml), which would include the superuser password.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: omniview-db
+  annotations:
+    kustomize.toolkit.fluxcd.io/prune: disabled
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
