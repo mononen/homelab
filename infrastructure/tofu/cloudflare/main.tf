@@ -43,13 +43,6 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab" {
 
   config = {
     ingress = concat(
-      [{
-        hostname = "updates.omniview.dev"
-        service  = var.tunnel_origin
-        origin_request = {
-          no_tls_verify = true
-        }
-      }],
       [for name in sort(tolist(var.zone_names)) : {
         hostname = "*.${name}"
         service  = var.tunnel_origin
