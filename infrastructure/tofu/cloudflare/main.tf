@@ -187,6 +187,34 @@ resource "cloudflare_dns_record" "update_portal" {
   comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
 }
 
+# Cloudflare caches by file extension and .json is not on its list, so every desktop update check reached the homelab.
+# The origin sends max-age=60. The channel index stays uncached: CI reads it right after a channel is created or a
+# release is activated. A request with a query string also goes to the origin.
+resource "cloudflare_ruleset" "mononen_dev_cache" {
+  zone_id = local.zone_ids["mononen.dev"]
+  name    = "Cache settings"
+  kind    = "zone"
+  phase   = "http_request_cache_settings"
+
+  rules = [{
+    ref         = "omniview_update_feeds"
+    description = "Cache the Omniview desktop update feeds"
+    expression  = "(http.host eq \"updates.omniview.dev\" and starts_with(http.request.uri.path, \"/channels/\") and http.request.uri.path ne \"/channels/index.json\" and http.request.uri.query eq \"\")"
+    action      = "set_cache_settings"
+    action_parameters = {
+      cache = true
+      edge_ttl = {
+        mode = "bypass_by_default"
+        # Do not keep errors: a first release must show at once, and the origin marks its 5xx answers cacheable too.
+        status_code_ttl = [{
+          status_code_range = { from = 400 }
+          value             = -1
+        }]
+      }
+    }
+  }]
+}
+
 resource "cloudflare_zone_setting" "this" {
   for_each = local.zone_setting_pairs
 
