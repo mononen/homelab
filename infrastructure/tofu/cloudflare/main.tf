@@ -190,6 +190,7 @@ resource "cloudflare_dns_record" "update_portal" {
 # Cloudflare caches by file extension and .json is not on its list, so every desktop update check reached the homelab.
 # The origin sends max-age=60. The channel index stays uncached: CI reads it right after a channel is created or a
 # release is activated. A request with a query string also goes to the origin.
+# The API token needs Zone > Cache Rules > Edit for mononen.dev.
 resource "cloudflare_ruleset" "mononen_dev_cache" {
   zone_id = local.zone_ids["mononen.dev"]
   name    = "Cache settings"

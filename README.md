@@ -210,9 +210,7 @@ from Secret `<app>-db`, key `password`; reloader restarts them.
   entrypoints; backends on a port named `https`/443 are proxied over TLS without verification.
 - `updates.omniview.dev` is a Cloudflare for SaaS hostname with custom origin `omniview-updates-origin.mononen.dev`,
   routed by its own `omniview-updates` tunnel (connectors: update-service chart, token:
-  `task cloudflare:omniview-updates-tunnel-secret`) to an `external` ingress. Cloudflare caches its channel
-  feeds for 60 seconds (`cloudflare_ruleset.mononen_dev_cache`); the channel index and requests with a query string
-  always reach the origin. The tofu API token needs `Zone > Cache Rules > Edit` for this.
+  `task cloudflare:omniview-updates-tunnel-secret`) to an `external` ingress.
 - LAN DNS: Pi-hole (10.10.16.1) forwards `adoah.dev` to k8s-gateway 10.33.0.200, which answers every
   `internal` ingress host and forwards everything else to 1.1.1.1/1.0.0.1. Never point k8s-gateway at
   Pi-hole (loop).
