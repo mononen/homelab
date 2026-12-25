@@ -208,7 +208,9 @@ from Secret `<app>-db`, key `password`; reloader restarts them.
   annotations): forward-auth `security-oauth2-proxy@kubernetescrd` (oauth2-proxy/Pocket ID, `.adoah.dev` hosts),
   basic auth `monitoring-mimir-basic-auth@kubernetescrd`. No body-size limit and no read timeout on the
   entrypoints; backends on a port named `https`/443 are proxied over TLS without verification.
-- `updates.omniview.dev` is a Cloudflare for SaaS hostname with custom origin `omniview-updates-origin.mononen.dev`, routed by its own `omniview-updates` tunnel (connectors: update-service chart, token: `task cloudflare:omniview-updates-tunnel-secret`) to an `external` ingress.
+- `updates.omniview.dev` is a Cloudflare for SaaS hostname with custom origin `omniview-updates-origin.mononen.dev`,
+  routed by its own `omniview-updates` tunnel (connectors: update-service chart, token:
+  `task cloudflare:omniview-updates-tunnel-secret`) to an `external` ingress.
 - LAN DNS: Pi-hole (10.10.16.1) forwards `adoah.dev` to k8s-gateway 10.33.0.200, which answers every
   `internal` ingress host and forwards everything else to 1.1.1.1/1.0.0.1. Never point k8s-gateway at
   Pi-hole (loop).
