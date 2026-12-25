@@ -11,8 +11,8 @@ MD013:
   code_block_line_length: 80
   # Include code blocks
   code_blocks: true
-  # Include tables
-  tables: true
+  # Prettier pads table cells to the longest one, so a table line has no useful limit
+  tables: false
   # Include headings
   headings: true
   # Include headings

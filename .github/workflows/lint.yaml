@@ -34,7 +34,9 @@ jobs:
           TERRAFORM_TFLINT_CONFIG_FILE: .tflint.hcl
           YAML_CONFIG_FILE: .yamllint.yaml
           # CRD schemas come from the datreeio catalog; kinds that it does not have are skipped.
+          # SOPS adds a top-level `sops` key, which the strict Secret schema rejects.
           KUBERNETES_KUBECONFORM_OPTIONS: >-
             --ignore-missing-schemas
+            --ignore-filename-pattern [.]sops[.]yaml$
             --schema-location default
             --schema-location https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
