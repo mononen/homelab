@@ -22,8 +22,8 @@ Talos Linux Kubernetes cluster on Proxmox VE (apollo, ares) + Ceph, managed with
 | k8s fabric `10.15.33.0/24`             | host `vmbr1` (Linux bridge on `bond0.1533`, MTU 9000; ares `.1`, apollo `.2`), VM net1/eth1 | kubelet node IPs (Cilium native pod routes), Ceph and RGW for the cluster                     |
 
 - The fabric has no switch and no router: same-host traffic stays in `vmbr1`, cross-host traffic uses the 40G
-  link. Nodes route `10.10.32.1/32 via 10.15.33.1`, `10.10.32.2/32 via 10.15.33.2` and `10.10.32.3/32 via
-10.15.33.3` (`infrastructure/talos/patches/common.yaml.tftpl`), so every Ceph mon/OSD/RGW connection goes to the
+  link. Nodes route `10.10.32.1/32 via 10.15.33.1`, `10.10.32.2/32 via 10.15.33.2` and
+  `10.10.32.3/32 via 10.15.33.3` (`infrastructure/talos/patches/common.yaml.tftpl`), so every Ceph mon/OSD/RGW connection goes to the
   host that owns the address.
 - RGW runs on both hosts (`radosgw.ares`, `radosgw.apollo`). keepalived (`/etc/keepalived/keepalived.conf`,
   VRID 132, unicast on `ceph`, ares preferred) moves the VIPs `10.10.32.3/16` (dev `ceph`) and `10.15.33.3/24`

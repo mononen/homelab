@@ -34,7 +34,8 @@ for r in primary master; do
   [[ -n "${primary}" ]] && break
 done
 [[ -n "${primary}" ]] || {
-  echo "no primary for ${NS}/${DB}" >&2; exit 1
+  echo "no primary for ${NS}/${DB}" >&2
+  exit 1
 }
 
 PW="$(openssl rand -base64 36 | tr -dc 'A-Za-z0-9' | cut -c1-32)"
