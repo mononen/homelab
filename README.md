@@ -13,17 +13,17 @@ Talos Linux Kubernetes cluster on Proxmox VE (apollo, ares) + Ceph, managed with
 
 ## Network
 
-| Network | Where | Use |
-|---|---|---|
-| VLAN 20 `10.16.0.0/16`, `10.17.0.0/16` | host `management` (OVS `vmbr0`) | PVE API/SSH, host default route via the UniFi gateway |
-| VLAN 33 `10.33.0.0/16` | VM net0/eth0 (OVS `vmbr0`) | node default route `10.33.0.1`, API VIP `10.33.0.11`, Cilium L2 LB IPs, etcd |
-| VLAN 10 `10.10.0.0/16` | host `ceph` (OVS `vmbr0`, `10.10.32.1` ares, `10.10.32.2` apollo, `/16`) | Ceph public network (mons, OSDs, RGW) for the LAN |
-| `10.15.0.0/24` | host `bond0` = 40G link `enp132s0`, MTU 9000 | Ceph cluster network; host↔host Ceph public traffic (`10.10.32.x/32 via 10.15.0.x dev bond0`) |
-| k8s fabric `10.15.33.0/24` | host `vmbr1` (Linux bridge on `bond0.1533`, MTU 9000; ares `.1`, apollo `.2`), VM net1/eth1 | kubelet node IPs (Cilium native pod routes), Ceph and RGW for the cluster |
+| Network                                | Where                                                                                       | Use                                                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| VLAN 20 `10.16.0.0/16`, `10.17.0.0/16` | host `management` (OVS `vmbr0`)                                                             | PVE API/SSH, host default route via the UniFi gateway                                         |
+| VLAN 33 `10.33.0.0/16`                 | VM net0/eth0 (OVS `vmbr0`)                                                                  | node default route `10.33.0.1`, API VIP `10.33.0.11`, Cilium L2 LB IPs, etcd                  |
+| VLAN 10 `10.10.0.0/16`                 | host `ceph` (OVS `vmbr0`, `10.10.32.1` ares, `10.10.32.2` apollo, `/16`)                    | Ceph public network (mons, OSDs, RGW) for the LAN                                             |
+| `10.15.0.0/24`                         | host `bond0` = 40G link `enp132s0`, MTU 9000                                                | Ceph cluster network; host↔host Ceph public traffic (`10.10.32.x/32 via 10.15.0.x dev bond0`) |
+| k8s fabric `10.15.33.0/24`             | host `vmbr1` (Linux bridge on `bond0.1533`, MTU 9000; ares `.1`, apollo `.2`), VM net1/eth1 | kubelet node IPs (Cilium native pod routes), Ceph and RGW for the cluster                     |
 
 - The fabric has no switch and no router: same-host traffic stays in `vmbr1`, cross-host traffic uses the 40G
-  link. Nodes route `10.10.32.1/32 via 10.15.33.1`, `10.10.32.2/32 via 10.15.33.2` and `10.10.32.3/32 via
-  10.15.33.3` (`infrastructure/talos/patches/common.yaml.tftpl`), so every Ceph mon/OSD/RGW connection goes to the
+  link. Nodes route `10.10.32.1/32 via 10.15.33.1`, `10.10.32.2/32 via 10.15.33.2` and
+  `10.10.32.3/32 via 10.15.33.3` (`infrastructure/talos/patches/common.yaml.tftpl`), so every Ceph mon/OSD/RGW connection goes to the
   host that owns the address.
 - RGW runs on both hosts (`radosgw.ares`, `radosgw.apollo`). keepalived (`/etc/keepalived/keepalived.conf`,
   VRID 132, unicast on `ceph`, ares preferred) moves the VIPs `10.10.32.3/16` (dev `ceph`) and `10.15.33.3/24`
@@ -31,25 +31,25 @@ Talos Linux Kubernetes cluster on Proxmox VE (apollo, ares) + Ceph, managed with
   (`ip_nonlocal_bind`, `/etc/sysctl.d/90-k8s-fabric.conf`). Use `http://10.10.32.3:7480` for every S3 client.
 - The 40G link is a single point of failure for the Ceph cluster network and the fabric. With the link down,
   `ignore_routes_with_linkdown` drops the host↔host `/32` routes and host Ceph public traffic falls back to VLAN 10.
-- Host config is not in this repo: `/etc/network/interfaces`, `/etc/pve/ceph.conf`, `/etc/pve/firewall/cluster.fw`
+- Host config is not in this repository: `/etc/network/interfaces`, `/etc/pve/ceph.conf`, `/etc/pve/firewall/cluster.fw`
   (fabric source `10.15.33.0/24` for Ceph/RGW ports and the PVE API on 8006, VRRP between `10.10.32.1`/`.2`) and
   keepalived on both hosts. Exception: the host Alloy config (`infrastructure/hosts/alloy`, `task hosts:alloy`).
 
 ## Layout
 
-| Path | Content |
-|---|---|
-| `infrastructure/tofu/proxmox` | Talos VMs (`vms.tf`), Image Factory schematics/images, Talos machine config + bootstrap (`talos.tf`), node map `var.nodes` (`variables.tf`). State in RGW bucket `opentofu-state`. |
-| `infrastructure/tofu/cloudflare` | Zones' static records, Cloudflare tunnel + its ingress, Access. |
-| `infrastructure/talos/patches` | Talos config patches: `common.yaml.tftpl` (addressing by MAC, VIP, both NICs), `controlplane.yaml`, `firewall.yaml`, `gpu.yaml`. |
-| `infrastructure/rgw` | RGW user keys (`<user>.sops.env`: volsync, opentofu, stackgres-backups, talos-backup, harbor). |
-| `infrastructure/hosts/alloy` | Grafana Alloy config for both Proxmox hosts (node metrics to Mimir); `task hosts:alloy` pushes it. |
-| `kubernetes/bootstrap/helmfile.yaml` | Day-0 install of Cilium + flux-operator + FluxInstance. |
-| `kubernetes/flux/cluster` | Root Flux Kustomization `cluster-apps` → `kubernetes/apps`. |
-| `kubernetes/apps/<namespace>/<app>` | One app = `ks.yaml` (Flux Kustomization) + `app/` (HelmRelease, values, `*.sops.yaml`, VolSync). Listed in `kubernetes/apps/<namespace>/kustomization.yaml`. |
-| `kubernetes/components/cluster-settings` | Non-secret (`cluster-settings.yaml`) and secret (`cluster-secrets.sops.yaml`) substitution variables. |
-| `scripts/pg-rotate-password.sh` | New random password for a StackGres role, written straight into a sops Secret (never printed). |
-| `.taskfiles/` | `task` targets: `tofu:*`, `talos:*`, `flux:*`, `cloudflare:*`, `hosts:*`. |
+| Path                                     | Content                                                                                                                                                                            |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `infrastructure/tofu/proxmox`            | Talos VMs (`vms.tf`), Image Factory schematics/images, Talos machine config + bootstrap (`talos.tf`), node map `var.nodes` (`variables.tf`). State in RGW bucket `opentofu-state`. |
+| `infrastructure/tofu/cloudflare`         | Zones' static records, Cloudflare tunnel + its ingress, Access.                                                                                                                    |
+| `infrastructure/talos/patches`           | Talos config patches: `common.yaml.tftpl` (addressing by MAC, VIP, both NICs), `controlplane.yaml`, `firewall.yaml`, `gpu.yaml`.                                                   |
+| `infrastructure/rgw`                     | RGW user keys (`<user>.sops.env`: volsync, opentofu, stackgres-backups, talos-backup, harbor).                                                                                     |
+| `infrastructure/hosts/alloy`             | Grafana Alloy config for both Proxmox hosts (node metrics to Mimir); `task hosts:alloy` pushes it.                                                                                 |
+| `kubernetes/bootstrap/helmfile.yaml`     | Day-0 install of Cilium + flux-operator + FluxInstance.                                                                                                                            |
+| `kubernetes/flux/cluster`                | Root Flux Kustomization `cluster-apps` → `kubernetes/apps`.                                                                                                                        |
+| `kubernetes/apps/<namespace>/<app>`      | One app = `ks.yaml` (Flux Kustomization) + `app/` (HelmRelease, values, `*.sops.yaml`, VolSync). Listed in `kubernetes/apps/<namespace>/kustomization.yaml`.                       |
+| `kubernetes/components/cluster-settings` | Non-secret (`cluster-settings.yaml`) and secret (`cluster-secrets.sops.yaml`) substitution variables.                                                                              |
+| `scripts/pg-rotate-password.sh`          | New random password for a StackGres role, written straight into a sops Secret (never printed).                                                                                     |
+| `.taskfiles/`                            | `task` targets: `tofu:*`, `talos:*`, `flux:*`, `cloudflare:*`, `hosts:*`.                                                                                                          |
 
 Tool versions are pinned in `.tool-versions` (`asdf install`). `.envrc` exports `KUBECONFIG`
 (`~/.kube/homelab-talos`), `TALOSCONFIG` (`~/.talos/config`) and `SOPS_AGE_KEY_FILE`
@@ -76,7 +76,7 @@ Never commit a plaintext credential: `pre-commit run --all-files` runs `forbid-s
 4. Data: PVCs come back from VolSync (below); StackGres clusters restore from their RGW backups
    (bucket `stackgres-backups`).
 
-`task flux:reconcile` forces a git pull + reconcile of `cluster-apps`.
+`task flux:reconcile` forces a Git pull + reconcile of `cluster-apps`.
 
 ## Day-2
 
@@ -145,6 +145,7 @@ repository `s3:http://10.10.32.3:7480/volsync/<ns>/<pvc>`, Secret `<pvc>-volsync
 
 1. `flux suspend hr <app> -n <ns>` and scale the app to 0.
 2. Delete the PVC (or pick a new name) and apply a `ReplicationDestination` that writes into a fresh PVC:
+
    ```yaml
    apiVersion: volsync.backube/v1alpha1
    kind: ReplicationDestination
@@ -156,13 +157,14 @@ repository `s3:http://10.10.32.3:7480/volsync/<ns>/<pvc>`, Secret `<pvc>-volsync
        manual: restore-once
      restic:
        repository: <pvc>-volsync-restic
-       destinationPVC: <pvc>          # pre-created, ceph-rbd, same size
+       destinationPVC: <pvc> # pre-created, ceph-rbd, same size
        copyMethod: Direct
        storageClassName: ceph-rbd
        cacheStorageClassName: ceph-rbd-volsync
        accessModes: ["ReadWriteOnce"]
        # restoreAsOf: "2026-10-30T20:00:00Z"
    ```
+
 3. Wait for `.status.lastManualSync == restore-once`, delete the ReplicationDestination, `flux resume hr`.
 
 Restic directly: `sops exec-env infrastructure/rgw/volsync.sops.env 'restic -r s3:http://10.10.32.3:7480/volsync/<ns>/<pvc> snapshots'`
@@ -223,7 +225,7 @@ from Secret `<app>-db`, key `password`; reloader restarts them.
 
 GitHub Actions on the runner scale sets in `development` (`kubernetes/apps/development/github-runners`) build
 with the shared buildkitd (mTLS client cert), push to `registry.adoah.dev` as `robot$ci` (Secret `harbor-ci`,
-mounted as the runner's docker config; no GitHub secrets needed) and deploy their own chart (`.ci/chart`) with
+mounted as the runner's Docker config; no GitHub secrets needed) and deploy their own chart (`.ci/chart`) with
 `helm upgrade --install` — the runner pods' ServiceAccount is the cluster credential.
 
 Harbor stores image blobs in RGW bucket `harbor` (user `harbor`, key prefix `docker/registry/v2/`), not on a PVC,
@@ -231,15 +233,15 @@ so there is no VolSync backup of the images. RGW replication is not a backup. A 
 untagged artifacts included) frees deleted layers. Tag retention on project `projects` (daily 02:00 UTC) keeps, per
 repository: the newest `{master,main,ref-main,automix}-*` artifact, the newest artifact not tagged `buildcache`, every
 `buildcache`, and anything pushed or pulled in the last 14 days; it deletes the rest. Both are set in the Harbor UI,
-not in this repo. Deploy from a stream outside that pattern only if it is also the newest push.
+not in this repository. Deploy from a stream outside that pattern only if it is also the newest push.
 
-| Org (runs-on) | ServiceAccount | Rights | Releases |
-|---|---|---|---|
-| mononendev (`homelab`) | `development/github-runner` | ClusterRole `github-runner-helm-deploy`, cluster-wide | `production/photosort`, `media/aurral` (workflow `homelab.yml`) |
-| omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-marketplace` (repo `omniviewdev/marketplace`, workflow `homelab.yml`) |
-| omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-update-service` (repo `omniviewdev/update-service`, workflow `homelab.yml`) |
+| Org (runs-on)            | ServiceAccount                | Rights                                                                                       | Releases                                                                                             |
+| ------------------------ | ----------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| mononendev (`homelab`)   | `development/github-runner`   | ClusterRole `github-runner-helm-deploy`, cluster-wide                                        | `production/photosort`, `media/aurral` (workflow `homelab.yml`)                                      |
+| omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-marketplace` (repository `omniviewdev/marketplace`, workflow `homelab.yml`)       |
+| omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-update-service` (repository `omniviewdev/update-service`, workflow `homelab.yml`) |
 
-Flux does not manage these releases; this repo keeps only what the CI charts read: pull secret `harbor-pull`
+Flux does not manage these releases; this repository keeps only what the CI charts read: pull secret `harbor-pull`
 (`robot$k8s-pull`), app secrets (`<app>-db` etc.), static PV/PVC (`media/aurral-config`) and VolSync
 (`production/photosort-data-claim`, `media/aurral-config`), under `kubernetes/apps/<ns>/<app>/app`. Never add a HelmRelease with the
 same name: Flux and CI would overwrite each other. photo-gallery and monomotion-placeholder (user repos, were

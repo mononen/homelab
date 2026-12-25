@@ -1,3 +1,5 @@
 [codespell]
 # showIn is a key in the Grafana dashboard JSON.
 ignore-words-list = showin
+# Ciphertext contains random words.
+skip = *.sops.*

@@ -26,7 +26,7 @@ spec:
       clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
       fsName: fs
       rootPath: /media
-      staticVolume: 'true'
+      staticVolume: "true"
     volumeHandle: media-cephfs
   persistentVolumeReclaimPolicy: Retain
   storageClassName: cephfs-manual
@@ -73,7 +73,7 @@ spec:
       clusterID: 70aea436-71f9-4b5a-a49a-2be17fd8f504
       fsName: ssd-fs
       rootPath: /downloads
-      staticVolume: 'true'
+      staticVolume: "true"
     volumeHandle: downloads-ssdfs
   persistentVolumeReclaimPolicy: Retain
   storageClassName: cephfs-manual

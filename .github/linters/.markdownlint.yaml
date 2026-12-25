@@ -1,6 +1,10 @@
 ---
 default: true
 
+# MD025/single-title - The front matter title of an issue template is not a heading
+MD025:
+  front_matter_title: ""
+
 # MD013/line-length - Line length
 MD013:
   # Number of characters
@@ -11,8 +15,8 @@ MD013:
   code_block_line_length: 80
   # Include code blocks
   code_blocks: true
-  # Include tables
-  tables: true
+  # Prettier pads table cells to the longest one, so a table line has no useful limit
+  tables: false
   # Include headings
   headings: true
   # Include headings

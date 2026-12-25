@@ -33,8 +33,13 @@ jobs:
           MARKDOWN_CONFIG_FILE: .markdownlint.yaml
           TERRAFORM_TFLINT_CONFIG_FILE: .tflint.hcl
           YAML_CONFIG_FILE: .yamllint.yaml
+          # The only .env files are SOPS files, and SOPS writes keys that dotenv-linter rejects.
+          VALIDATE_ENV: false
           # CRD schemas come from the datreeio catalog; kinds that it does not have are skipped.
+          # SOPS adds a top-level `sops` key, which the strict Secret schema rejects. Talos patches are not Kubernetes objects.
           KUBERNETES_KUBECONFORM_OPTIONS: >-
             --ignore-missing-schemas
+            --ignore-filename-pattern [.]sops[.]yaml$
+            --ignore-filename-pattern infrastructure/talos/patches/
             --schema-location default
             --schema-location https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json

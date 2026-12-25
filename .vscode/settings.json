@@ -4,7 +4,6 @@
     "**/infrastructure/tofu/**/*.tf": "terraform"
   },
   "prettier.configPath": ".github/linters/.prettierrc.yaml",
-  "prettier.ignorePath": ".github/linters/.prettierignore",
   "yaml.schemas": {
     "Kubernetes": "kubernetes/**/*.yaml"
   },

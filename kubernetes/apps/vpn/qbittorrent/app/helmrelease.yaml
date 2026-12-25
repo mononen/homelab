@@ -20,7 +20,12 @@ spec:
       templateEvaluation:
         # app-template runs tpl on every value string; keep gluetun's {{PORTS}} literal.
         excludePaths:
-          - [controllers, qbittorrent, initContainers, gluetun, env, VPN_PORT_FORWARDING_UP_COMMAND]
+          - - controllers
+            - qbittorrent
+            - initContainers
+            - gluetun
+            - env
+            - VPN_PORT_FORWARDING_UP_COMMAND
     controllers:
       qbittorrent:
         # RWO config volume; gluetun recommends Recreate (no two tunnels/ip rules per pod)
@@ -33,7 +38,8 @@ spec:
             image:
               repository: ghcr.io/qdm12/gluetun
               tag: v3.41.3
-            args: ["update", "-enduser", "-providers", "private internet access"]
+            args:
+              ["update", "-enduser", "-providers", "private internet access"]
             resources:
               requests:
                 cpu: 10m

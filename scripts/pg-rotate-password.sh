@@ -8,7 +8,12 @@
 # stringData.<key> is set/replaced. NS=<ns> overrides the cluster namespace map.
 set -euo pipefail
 
-DB="${1:?cluster}"; ROLE="${2:?role}"; FILE="${3:?sops file}"; NAME="${4:?secret name}"; KEY="${5:?key}"; SECRET_NS="${6:-}"
+DB="${1:?cluster}"
+ROLE="${2:?role}"
+FILE="${3:?sops file}"
+NAME="${4:?secret name}"
+KEY="${5:?key}"
+SECRET_NS="${6:-}"
 case "${DB}" in
   ops) NS="${NS:-storage}" ;;
   prd-db-cluster) NS="${NS:-production}" ;;
@@ -28,13 +33,16 @@ for r in primary master; do
   primary="$(new get pods -n "${NS}" -l "stackgres.io/cluster-name=${DB},role=${r}" -o name | head -n1)"
   [[ -n "${primary}" ]] && break
 done
-[[ -n "${primary}" ]] || { echo "no primary for ${NS}/${DB}" >&2; exit 1; }
+[[ -n "${primary}" ]] || {
+  echo "no primary for ${NS}/${DB}" >&2
+  exit 1
+}
 
 PW="$(openssl rand -base64 36 | tr -dc 'A-Za-z0-9' | cut -c1-32)"
 export PW KEY NAME SECRET_NS
 # psql reads the statement from stdin, so the password never appears in argv.
-printf "ALTER ROLE %s WITH LOGIN PASSWORD '%s';\n" "\"${ROLE}\"" "${PW}" \
-  | new exec -i -n "${NS}" "${primary#pod/}" -c postgres-util -- psql -U postgres -q -v ON_ERROR_STOP=1 >/dev/null
+printf "ALTER ROLE %s WITH LOGIN PASSWORD '%s';\n" "\"${ROLE}\"" "${PW}" |
+  new exec -i -n "${NS}" "${primary#pod/}" -c postgres-util -- psql -U postgres -q -v ON_ERROR_STOP=1 >/dev/null
 
 mkdir -p "$(dirname "${FILE}")"
 if [[ -f "${FILE}" ]]; then
@@ -43,7 +51,7 @@ else
   plain="$(yq -n '.apiVersion = "v1" | .kind = "Secret" | .metadata.name = strenv(NAME) | .type = "Opaque"')"
   [[ -z "${SECRET_NS}" ]] || plain="$(printf '%s\n' "${plain}" | yq '.metadata.namespace = strenv(SECRET_NS)')"
 fi
-printf '%s\n' "${plain}" | yq '.stringData[strenv(KEY)] = strenv(PW)' \
-  | sops -e --filename-override "${FILE}" --input-type yaml --output-type yaml /dev/stdin >"${FILE}.tmp"
+printf '%s\n' "${plain}" | yq '.stringData[strenv(KEY)] = strenv(PW)' |
+  sops -e --filename-override "${FILE}" --input-type yaml --output-type yaml /dev/stdin >"${FILE}.tmp"
 mv "${FILE}.tmp" "${FILE}"
 echo "role ${ROLE} on ${NS}/${DB}: new password stored in ${FILE} (${NAME}.${KEY})"

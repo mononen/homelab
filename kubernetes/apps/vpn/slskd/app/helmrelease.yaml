@@ -30,7 +30,8 @@ spec:
             image:
               repository: ghcr.io/qdm12/gluetun
               tag: v3.41.3
-            args: ["update", "-enduser", "-providers", "private internet access"]
+            args:
+              ["update", "-enduser", "-providers", "private internet access"]
             resources:
               requests:
                 cpu: 10m
