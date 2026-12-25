@@ -204,6 +204,8 @@ resource "cloudflare_ruleset" "mononen_dev_cache" {
     action      = "set_cache_settings"
     action_parameters = {
       cache = true
+      # The zone's Browser Cache TTL is 4 hours. Send the origin's max-age to clients.
+      browser_ttl = { mode = "respect_origin" }
       edge_ttl = {
         mode = "bypass_by_default"
         # Do not keep errors: a first release must show at once, and the origin marks its 5xx answers cacheable too.
