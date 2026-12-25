@@ -1,21 +1,28 @@
 ---
 # One role and one database per application. The roles get LOGIN and a password from
 # scripts/pg-rotate-password.sh, so no password is in this file.
+# Server-side apply merges the entries by id: keep each id unique and never reuse one.
 apiVersion: stackgres.io/v1
 kind: SGScript
 metadata:
   name: omniview-databases
 spec:
   scripts:
-    - name: create-role-omniview-marketplace
+    - id: 0
+      name: create-role-omniview-marketplace
       script: CREATE ROLE omniview_marketplace NOLOGIN;
-    - name: create-database-omniview-marketplace
+    - id: 1
+      name: create-database-omniview-marketplace
       script: CREATE DATABASE omniview_marketplace OWNER omniview_marketplace;
-    - name: revoke-public-omniview-marketplace
+    - id: 2
+      name: revoke-public-omniview-marketplace
       script: REVOKE CONNECT, TEMPORARY ON DATABASE omniview_marketplace FROM PUBLIC;
-    - name: create-role-omniview-updates
+    - id: 3
+      name: create-role-omniview-updates
       script: CREATE ROLE omniview_updates NOLOGIN;
-    - name: create-database-omniview-updates
+    - id: 4
+      name: create-database-omniview-updates
       script: CREATE DATABASE omniview_updates OWNER omniview_updates;
-    - name: revoke-public-omniview-updates
+    - id: 5
+      name: revoke-public-omniview-updates
       script: REVOKE CONNECT, TEMPORARY ON DATABASE omniview_updates FROM PUBLIC;
