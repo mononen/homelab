@@ -62,6 +62,37 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab" {
   }
 }
 
+# updates.omniview.dev runs through its own tunnel (cloudflared: omniviewdev/update-service chart), so that desktop
+# updates and the other homelab traffic do not share connectors.
+resource "random_bytes" "omniview_updates_tunnel_secret" {
+  length = 32
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared" "omniview_updates" {
+  account_id    = var.account_id
+  name          = "omniview-updates"
+  config_src    = "cloudflare"
+  tunnel_secret = random_bytes.omniview_updates_tunnel_secret.base64
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared_config" "omniview_updates" {
+  account_id = var.account_id
+  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.omniview_updates.id
+
+  config = {
+    ingress = [
+      {
+        hostname = "updates.omniview.dev"
+        service  = var.tunnel_origin
+        origin_request = {
+          no_tls_verify = true
+        }
+      },
+      { service = "http_status:404" },
+    ]
+  }
+}
+
 resource "cloudflare_dns_record" "apex" {
   zone_id = local.zone_ids[var.apex_zone]
   name    = var.apex_zone
@@ -167,6 +198,11 @@ resource "cloudflare_zone_setting" "this" {
 data "cloudflare_zero_trust_tunnel_cloudflared_token" "homelab" {
   account_id = var.account_id
   tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.homelab.id
+}
+
+data "cloudflare_zero_trust_tunnel_cloudflared_token" "omniview_updates" {
+  account_id = var.account_id
+  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.omniview_updates.id
 }
 
 # apex and www already existed (CNAME -> ipv4.adoah.dev); adopt them instead of creating.

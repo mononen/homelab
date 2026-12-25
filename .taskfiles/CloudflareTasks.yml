@@ -1,25 +1,43 @@
 ---
 version: "3"
 
-vars:
-  SECRET_FILE: "{{.KUBERNETES_DIR}}/apps/network/cloudflared/app/secret.sops.yaml"
-
 tasks:
   tunnel-secret:
     desc: Write the cloudflared tunnel token secret from the cloudflare tofu output (sops-encrypted)
     cmds:
+      - task: write-tunnel-secret
+        vars:
+          OUTPUT: tunnel_token
+          SECRET_FILE: "{{.KUBERNETES_DIR}}/apps/network/cloudflared/app/secret.sops.yaml"
+          NAME: cloudflared-secret
+          NAMESPACE: network
+
+  omniview-updates-tunnel-secret:
+    desc: Write the omniview-updates tunnel token secret from the cloudflare tofu output (sops-encrypted)
+    cmds:
+      - task: write-tunnel-secret
+        vars:
+          OUTPUT: omniview_updates_tunnel_token
+          SECRET_FILE: "{{.KUBERNETES_DIR}}/apps/omniview/omniview-update-service/app/secret-tunnel.sops.yaml"
+          NAME: omniview-update-service-tunnel
+          NAMESPACE: omniview
+
+  write-tunnel-secret:
+    internal: true
+    requires: { vars: [OUTPUT, SECRET_FILE, NAME, NAMESPACE] }
+    cmds:
       - mkdir -p {{dir .SECRET_FILE}}
       - |
         set -euo pipefail
-        token=$(sops exec-env {{.INFRA_DIR}}/tofu/cloudflare/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/cloudflare output -raw tunnel_token')
+        token=$(sops exec-env {{.INFRA_DIR}}/tofu/cloudflare/secrets.sops.env 'tofu -chdir={{.INFRA_DIR}}/tofu/cloudflare output -raw {{.OUTPUT}}')
         install -m 600 /dev/null {{.SECRET_FILE}}
         cat > {{.SECRET_FILE}} <<EOF
         ---
         apiVersion: v1
         kind: Secret
         metadata:
-          name: cloudflared-secret
-          namespace: network
+          name: {{.NAME}}
+          namespace: {{.NAMESPACE}}
         type: Opaque
         stringData:
           TUNNEL_TOKEN: "${token}"
