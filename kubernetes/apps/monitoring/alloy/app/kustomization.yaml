@@ -6,3 +6,4 @@ resources:
   - ./ingress.yaml
   - ./bastion-ingress.yaml
   - ./profiles-ingress.yaml
+  - ./telemetry-bastion-ingress.yaml

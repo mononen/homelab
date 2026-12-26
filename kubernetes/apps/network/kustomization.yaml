@@ -5,8 +5,10 @@ resources:
   - ./namespace.yaml
   - ./traefik-internal/ks.yaml
   - ./traefik-external/ks.yaml
+  - ./traefik-bastion/ks.yaml
   - ./k8s-gateway/ks.yaml
   - ./external-dns/ks.yaml
   - ./external-dns-internal/ks.yaml
+  - ./external-dns-bastion/ks.yaml
   - ./cloudflared/ks.yaml
   - ./tailscale-operator/ks.yaml

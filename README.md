@@ -108,7 +108,7 @@ Public DNS resolves this hostname and `grafana.${SECRET_DOMAIN}` to the Tailscal
 Google OAuth does not synchronize Grafana roles. Administrators assign roles in Grafana.
 
 The same ingestion paths also use `https://bastion.${SECRET_DOMAIN}`. The bastion routes to the
-internal ingress through the LAN or Tailscale. Trace and Loki ingestion have no application
+same services through the LAN or Tailscale. Trace and Loki ingestion have no application
 authentication; Mimir requires the same HTTP basic authentication on both hosts.
 `bastion.${SECRET_DOMAIN}` resolves to `10.33.0.201`; tailnet clients need the Home-UDM subnet route.
 To use the Tailscale bastion directly, resolve this hostname to `100.104.39.50` on the client.
@@ -200,11 +200,14 @@ Omniview APIs. After a rotation, reconcile the Secret and restart them by hand.
 
 ## Apps and DNS
 
-- Ingress controller: Traefik (chart 42.x, `kubernetes/apps/network/traefik-{internal,external}`; ingress-nginx
-  was retired upstream and replaced 2026-10-31). Class `internal` (traefik-internal, LB 10.33.0.201, HTTP→HTTPS
+- Ingress controller: Traefik (chart 42.x, `kubernetes/apps/network/traefik-{internal,external,bastion}`; ingress-nginx
+  was retired upstream and replaced 2026-10-31). Each class is one access tier, see
+  [Access tiers](#access-tiers). Class `internal` (traefik-internal, LB 10.33.0.201, HTTP→HTTPS
   redirect) for LAN/tailnet apps, `external` (traefik-external, ClusterIP, tunnel origin
   `https://traefik-external.network.svc.cluster.local:443`) for apps published through the Cloudflare tunnel
-  (external-dns owner `homelab-talos`, TXT prefix `k8s.`). Per-ingress behaviour comes from Traefik Middlewares
+  (external-dns owner `homelab-talos`, TXT prefix `k8s.`), `bastion` (traefik-bastion, ClusterIP behind the Tailscale
+  device `bastion`) for apps shared with friends (external-dns owner `homelab-talos-bastion`, TXT prefix
+  `k8s-bastion.`). Per-ingress behaviour comes from Traefik Middlewares
   via `traefik.ingress.kubernetes.io/router.middlewares: <ns>-<name>@kubernetescrd` (no `nginx.ingress.*`
   annotations): forward-auth `security-oauth2-proxy@kubernetescrd` (oauth2-proxy/Pocket ID, `.adoah.dev` hosts),
   basic auth `monitoring-mimir-basic-auth@kubernetescrd`. No body-size limit and no read timeout on the
@@ -250,12 +253,33 @@ Flux does not manage these releases; this repository keeps only what the CI char
 same name: Flux and CI would overwrite each other. photo-gallery and monomotion-placeholder (user repos, were
 Jenkins-deployed; Jenkins is gone) stay Flux-managed with pinned images.
 
+### Access tiers
+
+An app joins a tier with an ingress of that class. It can have one ingress per tier.
+
+| Tier    | Ingress class | Path                                                 | Apps                                                           |
+| ------- | ------------- | ---------------------------------------------------- | -------------------------------------------------------------- |
+| Public  | `external`    | Cloudflare tunnel                                    | Fluxer, photo gallery, LibreSpeed, Pocket ID, oauth2-proxy     |
+| Friends | `bastion`     | Tailscale device `bastion` (shared), 100.104.39.50   | Seerr, Jellyfin, Grafana, telemetry ingestion, `update-portal` |
+| Me only | `internal`    | LAN, or Tailscale through the Home-UDM subnet router | Everything else, and the friends apps on the LAN               |
+
+- People the `bastion` device is shared with reach only class `bastion`. Tailscale does not pass subnet routes to
+  them. Never point the Service `network/bastion` at `traefik-internal`, and do not recreate it: a new device gets a
+  new IP and loses its shares.
+- A hostname has one public DNS record. A name on `internal` and `bastion` resolves to 10.33.0.201 on the LAN
+  (k8s-gateway, `adoah.dev` only) and to 100.104.39.50 elsewhere. Do not put `lan-public` on that internal ingress.
+  `external` and `bastion` need different names.
+- Only one ingress per TLS secret has the `cert-manager.io/cluster-issuer` annotation.
+- `external-dns-bastion` publishes the names of class `bastion`. OpenTofu owns `grafana`, `telemetry`,
+  `profiles.telemetry` and `update-portal`, so their ingresses have `external-dns.alpha.kubernetes.io/controller: none`.
+- Omniview's own tunnels are outside these tiers.
+
 ### Public LAN records (`lan-public`)
 
 Tailnet clients (UDM subnet router, routes 10.10/16 + 10.33/16) resolve through public DNS. Only the names
 below may have a public, UNPROXIED Cloudflare record that points at a LAN IP (owner decision 2026-10-31);
 other internal names (metrics, prometheus, loki, inventree, …) get no public record and resolve on the
-LAN only via k8s-gateway. Exceptions: `telemetry`, `grafana`, and `update-portal` publicly resolve to the Tailscale bastion.
+LAN only via k8s-gateway. Names of class `bastion` publicly resolve to the Tailscale bastion instead.
 
 To publish one of these names, put it on an `internal` ingress (Traefik internal, status 10.33.0.201) with the
 annotation `external-dns.home.arpa/lan-public: "true"`; `external-dns-internal` (owner
@@ -264,7 +288,6 @@ LoadBalancer Services with the annotation publish their
 LB IP (buildkit). `bastion.adoah.dev` is a tofu CNAME → `internal.adoah.dev` (A 10.33.0.201) in
 `infrastructure/tofu/cloudflare`.
 
-Allowed names: aurral, copyparty, db, gallery, jenkins, llm, nzb, nzbget, ombi, omniview-marketplace, photosort,
-placeholder, prowlarr, qb, radarr, registry, seafile, seerr, sonarr, studio.evently, tdarr, requests, bastion,
-buildkit (all `.adoah.dev`); jellyfin.mononen.dev,
-requests.mononen.dev, stream.mononen.dev. Adding a name to this list is an owner decision.
+Allowed names: aurral, copyparty, db, gallery, jenkins, llm, nzb, nzbget, ombi, omniview-marketplace, photos,
+photosort, placeholder, prowlarr, qb, radarr, registry, seafile, sftp, sonarr, studio.evently, tdarr, bastion,
+buildkit (all `.adoah.dev`); jellyfin.mononen.dev, photos.mononen.dev, stream.mononen.dev. Adding a name to this list is an owner decision.

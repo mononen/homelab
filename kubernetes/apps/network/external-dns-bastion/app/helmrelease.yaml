@@ -1,0 +1,47 @@
+---
+# Public, UNPROXIED Cloudflare records for the `bastion` ingress class. The target is the ingress status, the address
+# of the Tailscale device `bastion`. HelmRepository + token Secret come from ../../external-dns (same namespace).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: external-dns-bastion
+spec:
+  interval: 1h
+  chart:
+    spec:
+      chart: external-dns
+      version: 1.23.0
+      sourceRef:
+        kind: HelmRepository
+        name: external-dns
+  install:
+    remediation:
+      retries: -1
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  values:
+    fullnameOverride: external-dns-bastion
+    provider:
+      name: cloudflare
+    env:
+      - name: CF_API_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: external-dns-cloudflare
+            key: api-token
+    sources:
+      - ingress
+    policy: sync
+    registry: txt
+    txtPrefix: k8s-bastion.
+    txtOwnerId: homelab-talos-bastion
+    domainFilters:
+      - adoah.dev
+      - mononen.dev
+      - monomotion.org
+    triggerLoopOnEvent: true
+    extraArgs:
+      - --ingress-class=bastion
+      - --cloudflare-dns-records-per-page=1000

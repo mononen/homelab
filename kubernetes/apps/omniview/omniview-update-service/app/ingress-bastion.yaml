@@ -1,0 +1,33 @@
+---
+# update-portal for the `bastion` class; its DNS record (OpenTofu) points at the Tailscale device `bastion`.
+# Same routes as the CI chart ingress omniview-update-service-internal, which owns the certificate.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: omniview-update-service-bastion
+  annotations:
+    external-dns.alpha.kubernetes.io/controller: none
+spec:
+  ingressClassName: bastion
+  rules:
+    - host: update-portal.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /v1
+            pathType: Prefix
+            backend:
+              service:
+                name: omniview-update-service-api
+                port:
+                  number: 5000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: omniview-update-service
+                port:
+                  number: 4321
+  tls:
+    - secretName: update-portal-tls
+      hosts:
+        - update-portal.${SECRET_DOMAIN}

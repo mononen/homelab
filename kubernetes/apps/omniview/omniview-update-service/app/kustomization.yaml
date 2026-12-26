@@ -1,6 +1,7 @@
 ---
 # The app itself is deployed by CI (omniviewdev/update-service, .github/workflows/homelab.yml:
-# `helm upgrade --install omniview-update-service .ci/chart -n omniview`). Flux keeps only the secrets it reads.
+# `helm upgrade --install omniview-update-service .ci/chart -n omniview`). Flux keeps the secrets it reads and the
+# ingress for the `bastion` class.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -8,3 +9,4 @@ resources:
   - ./secret-db.sops.yaml
   - ./secret-cloudflare-analytics.sops.yaml
   - ./secret-tunnel.sops.yaml
+  - ./ingress-bastion.yaml

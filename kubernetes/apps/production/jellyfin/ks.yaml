@@ -13,7 +13,6 @@ spec:
     - name: ceph-csi-rbd
     - name: ceph-csi-cephfs
     - name: traefik-internal
-    - name: traefik-external
     - name: cert-manager-issuers
     - name: nvidia-device-plugin
   path: ./kubernetes/apps/production/jellyfin/app

@@ -93,11 +93,12 @@ spec:
             - hosts:
                 - immich.adoah.dev
               secretName: immich-tls
-        external:
+        lan-public:
           enabled: true
-          className: external
+          className: internal
           annotations:
             cert-manager.io/cluster-issuer: letsencrypt-production
+            external-dns.home.arpa/lan-public: "true"
           hosts:
             - host: photos.mononen.dev
               paths:

@@ -12,7 +12,6 @@ spec:
   dependsOn:
     - name: ceph-csi-cephfs
     - name: traefik-internal
-    - name: traefik-external
     - name: cert-manager-issuers
     - name: nvidia-device-plugin
     - name: kube-prometheus-stack

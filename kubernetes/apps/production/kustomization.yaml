@@ -6,7 +6,6 @@ resources:
   - ./prd-db-cluster/ks.yaml
   - ./librespeed/ks.yaml
   - ./homebox/ks.yaml
-  - ./rewheel/ks.yaml
   - ./jellyfin/ks.yaml
   - ./sftpgo/ks.yaml
   - ./immich/ks.yaml

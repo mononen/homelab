@@ -71,7 +71,6 @@ spec:
       ingressClassName: internal
       annotations:
         cert-manager.io/cluster-issuer: letsencrypt-production
-        external-dns.home.arpa/lan-public: "true"
       hosts:
         - host: seerr.adoah.dev
           paths: &paths

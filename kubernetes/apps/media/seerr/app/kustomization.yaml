@@ -4,6 +4,7 @@ kind: Kustomization
 resources:
   - ./ocirepository.yaml
   - ./helmrelease.yaml
+  - ./ingress-bastion.yaml
   - ./pvc.yaml
   - ./secret-db.sops.yaml
   - ./replicationsource.yaml

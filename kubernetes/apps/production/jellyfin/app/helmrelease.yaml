@@ -117,7 +117,7 @@ spec:
               - jellyfin.adoah.dev
             secretName: jellyfin-tls
       lan-public:
-        # Former Tailscale-bastion names (.plans/lan-public-names.txt): public DNS -> LAN ingress.
+        # Me only: public DNS -> LAN ingress, reached on the LAN or through the subnet router.
         className: internal
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-production
@@ -140,12 +140,11 @@ spec:
               - jellyfin.mononen.dev
               - stream.mononen.dev
             secretName: jellyfin-mononen-tls
-      external:
-        className: external
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-production
+      bastion:
+        # Friends (Tailscale). The internal ingress owns the certificate; external-dns-bastion publishes the name.
+        className: bastion
         hosts:
-          - host: stream.adoah.dev
+          - host: jellyfin.adoah.dev
             paths:
               - path: /
                 service:
@@ -153,8 +152,8 @@ spec:
                   port: http
         tls:
           - hosts:
-              - stream.adoah.dev
-            secretName: jellyfin-public-tls
+              - jellyfin.adoah.dev
+            secretName: jellyfin-tls
     persistence:
       config:
         existingClaim: jellyfin-claim
