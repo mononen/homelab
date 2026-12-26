@@ -25,7 +25,7 @@ spec:
           app:
             image:
               repository: ghcr.io/home-operations/sabnzbd
-              tag: 4.5.5
+              tag: 5.2.0
             env:
               TZ: ${TIMEZONE}
               SABNZBD__HOST_WHITELIST_ENTRIES: >-
@@ -34,6 +34,9 @@ spec:
                 sabnzbd.media,
                 sabnzbd.media.svc,
                 sabnzbd.media.svc.cluster.local
+              # SABnzbd 5.2 refuses requests with X-Forwarded-For (Traefik) unless it verifies the header.
+              # Private addresses, which include the Traefik pods, are trusted by default.
+              SABNZBD__VERIFY_XFF_HEADER: "1"
             envFrom:
               # SABNZBD__API_KEY: the entrypoint writes it into sabnzbd.ini (also read by exportarr)
               - secretRef:
