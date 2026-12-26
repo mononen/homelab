@@ -74,6 +74,7 @@ spec:
         className: internal
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-production
+          external-dns.home.arpa/lan-public: "true"
         hosts:
           - host: vw.adoah.dev
             paths:

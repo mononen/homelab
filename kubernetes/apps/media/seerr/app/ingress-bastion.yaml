@@ -1,23 +1,14 @@
 ---
-# Seerr for the `bastion` class (Tailscale, shared with friends). The chart has one ingress, class `internal`, which
-# owns the certificate. external-dns-bastion publishes these names.
+# Seerr for friends (class `bastion`). The chart has only one ingress, seerr.adoah.dev on the LAN.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: seerr-bastion
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
 spec:
   ingressClassName: bastion
   rules:
-    - host: seerr.adoah.dev
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: seerr
-                port:
-                  number: 80
     - host: requests.adoah.dev
       http:
         paths:
@@ -28,19 +19,7 @@ spec:
                 name: seerr
                 port:
                   number: 80
-    - host: requests.mononen.dev
-      http:
-        paths:
-          - path: /
-            pathType: Prefix
-            backend:
-              service:
-                name: seerr
-                port:
-                  number: 80
   tls:
-    - secretName: seerr-tls
+    - secretName: requests-tls
       hosts:
-        - seerr.adoah.dev
         - requests.adoah.dev
-        - requests.mononen.dev

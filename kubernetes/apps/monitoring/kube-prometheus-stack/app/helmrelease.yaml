@@ -174,7 +174,7 @@ spec:
           ssl_mode: require
       ingress:
         enabled: true
-        ingressClassName: internal
+        ingressClassName: bastion
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-production
         hosts:

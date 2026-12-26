@@ -101,25 +101,22 @@ the `monitoring/mimir-auth` Secret.
 
 Tailscale clients can use `https://telemetry.${SECRET_DOMAIN}` for these ingestion paths and traces.
 For a shared OTLP/HTTP endpoint, use `https://telemetry.${SECRET_DOMAIN}` as the base URL.
-It routes `/v1/traces` to Alloy and `/v1/logs` to Loki. Loki still requires the tenant header.
+It routes `/v1/traces` to Alloy and `/v1/logs` to Loki. Traefik sets the Loki tenant header.
 The `/otlp/v1/logs` path also routes to Loki for exporters configured with an `/otlp` base URL.
 Public DNS resolves this hostname and `grafana.${SECRET_DOMAIN}` to the Tailscale bastion at
 `100.104.39.50`. Grafana keeps its existing URL and OAuth callback.
 Google OAuth does not synchronize Grafana roles. Administrators assign roles in Grafana.
 
-The same ingestion paths also use `https://bastion.${SECRET_DOMAIN}`. The bastion routes to the
-same services through the LAN or Tailscale. Trace and Loki ingestion have no application
-authentication; Mimir requires the same HTTP basic authentication on both hosts.
-`bastion.${SECRET_DOMAIN}` resolves to `10.33.0.201`; tailnet clients need the Home-UDM subnet route.
-To use the Tailscale bastion directly, resolve this hostname to `100.104.39.50` on the client.
+These two names are on the bastion only (see [Access tiers](#access-tiers)): a client without Tailscale cannot use
+them, also not on the LAN. LAN clients use the `traces`, `loki` and `metrics` hosts above. Trace and Loki ingestion
+have no application authentication, so people the bastion is shared with can write to them.
 
 Tempo retains traces for seven days in the `tempo` RGW bucket. A 20 GiB Ceph RBD volume holds the local
 write-ahead log. The single Tempo instance is not highly available. RGW replication is not a backup.
 Grafana has a Tempo data source for trace queries.
 
 Pyroscope accepts profiles at `https://profiles.telemetry.${SECRET_DOMAIN}` without authentication.
-Only profile ingestion paths are exposed. LAN DNS resolves the host to the internal ingress;
-public DNS resolves it to the Tailscale bastion. Grafana queries Pyroscope through its internal service.
+Only profile ingestion paths are exposed, on the Tailscale bastion only. Grafana queries Pyroscope through its internal service.
 Profiles use the `pyroscope` RGW bucket and a 20 GiB Ceph RBD volume. The single instance is not highly
 available. RGW replication is not a backup.
 
@@ -255,39 +252,37 @@ Jenkins-deployed; Jenkins is gone) stay Flux-managed with pinned images.
 
 ### Access tiers
 
-An app joins a tier with an ingress of that class. It can have one ingress per tier.
+Each hostname belongs to one ingress class. An app that needs two tiers has one name in each.
 
-| Tier    | Ingress class | Path                                                 | Apps                                                           |
-| ------- | ------------- | ---------------------------------------------------- | -------------------------------------------------------------- |
-| Public  | `external`    | Cloudflare tunnel                                    | Fluxer, photo gallery, LibreSpeed, Pocket ID, oauth2-proxy     |
-| Friends | `bastion`     | Tailscale device `bastion` (shared), 100.104.39.50   | Seerr, Jellyfin, Grafana, telemetry ingestion, `update-portal` |
-| Me only | `internal`    | LAN, or Tailscale through the Home-UDM subnet router | Everything else, and the friends apps on the LAN               |
+| Tier    | Ingress class | Path                                                 | Names                                                                                                                     |
+| ------- | ------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Public  | `external`    | Cloudflare tunnel                                    | `chat`, `speed`, `id`, `auth`, `gallery.monomotion.org`, `speed.mononen.dev`                                              |
+| Friends | `bastion`     | Tailscale device `bastion` (100.104.39.50)           | `stream` (Jellyfin), `requests` (Seerr), `photos` (Immich), `grafana`, `telemetry`, `profiles.telemetry`, `update-portal` |
+| Me only | `internal`    | LAN, or Tailscale through the Home-UDM subnet router | Everything else, for example `jellyfin`, `seerr`, `immich`                                                                |
 
-- People the `bastion` device is shared with reach only class `bastion`. Tailscale does not pass subnet routes to
-  them. Never point the Service `network/bastion` at `traefik-internal`, and do not recreate it: a new device gets a
-  new IP and loses its shares.
-- A hostname has one public DNS record. A name on `internal` and `bastion` resolves to 10.33.0.201 on the LAN
-  (k8s-gateway, `adoah.dev` only) and to 100.104.39.50 elsewhere. Do not put `lan-public` on that internal ingress.
-  `external` and `bastion` need different names.
-- Only one ingress per TLS secret has the `cert-manager.io/cluster-issuer` annotation.
-- `external-dns-bastion` publishes the names of class `bastion`. OpenTofu owns `grafana`, `telemetry`,
-  `profiles.telemetry` and `update-portal`, so their ingresses have `external-dns.alpha.kubernetes.io/controller: none`.
+- The device `bastion` is shared with people outside the tailnet. They reach only class `bastion`, because Tailscale
+  does not pass subnet routes to them. Never point the Service `network/bastion` at `traefik-internal`, and do not
+  recreate it: a new device gets a new IP and loses its shares.
+- Every name of class `bastion` has a public A record to 100.104.39.50. A device without Tailscale cannot open these
+  names, also not on the LAN. `external-dns-bastion` creates the records, except `grafana`, `telemetry`,
+  `profiles.telemetry` and `update-portal`: OpenTofu owns those, and external-dns does not change records it does not own.
+- `update-portal` is the exception to the one-class rule: the omniviewdev/update-service chart also puts it on
+  `internal`.
 - Omniview's own tunnels are outside these tiers.
 
 ### Public LAN records (`lan-public`)
 
 Tailnet clients (UDM subnet router, routes 10.10/16 + 10.33/16) resolve through public DNS. Only the names
-below may have a public, UNPROXIED Cloudflare record that points at a LAN IP (owner decision 2026-10-31);
-other internal names (metrics, prometheus, loki, inventree, …) get no public record and resolve on the
+below may have a public, UNPROXIED Cloudflare record that points at a LAN IP (owner decisions 2026-10-31 and 2026-12-26);
+other internal names (metrics, prometheus, loki, traces) get no public record and resolve on the
 LAN only via k8s-gateway. Names of class `bastion` publicly resolve to the Tailscale bastion instead.
 
 To publish one of these names, put it on an `internal` ingress (Traefik internal, status 10.33.0.201) with the
 annotation `external-dns.home.arpa/lan-public: "true"`; `external-dns-internal` (owner
 `homelab-talos-internal`, TXT prefix `k8s-int.`) creates an A record from the ingress status → 10.33.0.201.
 LoadBalancer Services with the annotation publish their
-LB IP (buildkit). `bastion.adoah.dev` is a tofu CNAME → `internal.adoah.dev` (A 10.33.0.201) in
-`infrastructure/tofu/cloudflare`.
+LB IP (buildkit).
 
-Allowed names: aurral, copyparty, db, gallery, jenkins, llm, nzb, nzbget, ombi, omniview-marketplace, photos,
-photosort, placeholder, prowlarr, qb, radarr, registry, seafile, sftp, sonarr, studio.evently, tdarr, bastion,
-buildkit (all `.adoah.dev`); jellyfin.mononen.dev, photos.mononen.dev, stream.mononen.dev. Adding a name to this list is an owner decision.
+Allowed names (all `.adoah.dev`): aurral, buildkit, copyparty, db, gallery, homebox, immich, inventree, jellyfin,
+jenkins, librespeed, llm, nzb, nzbget, ombi, omniview-marketplace, photosort, placeholder, prowlarr, qb, radarr,
+registry, seafile, seerr, sftp, slskd, sonarr, studio.evently, tdarr, vw. Adding a name to this list is an owner decision.

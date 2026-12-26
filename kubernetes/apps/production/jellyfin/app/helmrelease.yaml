@@ -105,45 +105,8 @@ spec:
         className: internal
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-production
-        hosts:
-          - host: jellyfin.adoah.dev
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - jellyfin.adoah.dev
-            secretName: jellyfin-tls
-      lan-public:
-        # Me only: public DNS -> LAN ingress, reached on the LAN or through the subnet router.
-        className: internal
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-production
           external-dns.home.arpa/lan-public: "true"
         hosts:
-          - host: jellyfin.mononen.dev
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-          - host: stream.mononen.dev
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - jellyfin.mononen.dev
-              - stream.mononen.dev
-            secretName: jellyfin-mononen-tls
-      bastion:
-        # Friends (Tailscale). The internal ingress owns the certificate; external-dns-bastion publishes the name.
-        className: bastion
-        hosts:
           - host: jellyfin.adoah.dev
             paths:
               - path: /
@@ -154,6 +117,21 @@ spec:
           - hosts:
               - jellyfin.adoah.dev
             secretName: jellyfin-tls
+      bastion:
+        className: bastion
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt-production
+        hosts:
+          - host: stream.adoah.dev
+            paths:
+              - path: /
+                service:
+                  identifier: app
+                  port: http
+        tls:
+          - hosts:
+              - stream.adoah.dev
+            secretName: stream-tls
     persistence:
       config:
         existingClaim: jellyfin-claim

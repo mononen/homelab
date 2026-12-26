@@ -71,18 +71,13 @@ spec:
       ingressClassName: internal
       annotations:
         cert-manager.io/cluster-issuer: letsencrypt-production
+        external-dns.home.arpa/lan-public: "true"
       hosts:
         - host: seerr.adoah.dev
-          paths: &paths
+          paths:
             - path: /
               pathType: Prefix
-        - host: requests.adoah.dev
-          paths: *paths
-        - host: requests.mononen.dev
-          paths: *paths
       tls:
         - hosts:
             - seerr.adoah.dev
-            - requests.adoah.dev
-            - requests.mononen.dev
           secretName: seerr-tls

@@ -13,6 +13,7 @@ spec:
     - name: prometheus-operator-crds
     - name: ceph-csi-rbd
     - name: traefik-internal
+    - name: traefik-bastion
     - name: cert-manager-issuers
   path: ./kubernetes/apps/monitoring/kube-prometheus-stack/app
   prune: true
