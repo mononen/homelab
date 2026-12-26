@@ -7,7 +7,7 @@ spec:
   instances: 3
   profile: production
   postgres:
-    version: "16"
+    version: "18"
     flavor: vanilla
     extensions:
       - name: vector
@@ -26,7 +26,7 @@ spec:
       size: 16Gi
       storageClass: ceph-rbd
   configurations:
-    sgPostgresConfig: postgres-16
+    sgPostgresConfig: postgres-18
     sgPoolingConfig: default
     observability:
       prometheusAutobind: true
