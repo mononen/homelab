@@ -8,27 +8,38 @@ spec:
   chartRef:
     kind: OCIRepository
     name: immich
-  # first install pulls the multi-GB CUDA machine-learning image
-  timeout: 20m
-  # The chart schema has a remote $ref, which helm-controller does not resolve.
+  # The first start pulls the multi-GB CUDA machine-learning image, and migrations can take minutes.
+  timeout: 30m
   install:
-    disableSchemaValidation: true
     remediation:
       retries: -1
   upgrade:
-    disableSchemaValidation: true
     cleanupOnFail: true
-    remediation:
-      retries: 3
+    # No rollback: an older server refuses a database that a newer server migrated.
+    strategy:
+      name: RetryOnFailure
+      retryInterval: 5m
+  postRenderers:
+    # The chart has no value for the progress deadline. The default of 10 minutes fails the release
+    # while the server still migrates the database; this one matches the startup probe.
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: immich-server
+            patch: |
+              - op: add
+                path: /spec/progressDeadlineSeconds
+                value: 1800
   values:
     # shared by server and machine-learning
     controllers:
       main:
         containers:
           main:
-            # keep in step with the DB schema (old cluster ran v3.3.3)
+            # a downgrade needs a database restore: migrations are one-way
             image:
-              tag: v3.3.3
+              tag: v4.0.1
             env:
               TZ: ${TIMEZONE}
               REDIS_HOSTNAME: redis.storage.svc.cluster.local
@@ -61,6 +72,12 @@ spec:
               env:
                 # asset paths in the DB point at the pre-/data upload location
                 IMMICH_MEDIA_LOCATION: /usr/src/app/upload
+              probes:
+                startup:
+                  spec:
+                    # The server listens only after its migrations; an index rebuild takes minutes.
+                    # 180 x 10s = 30 minutes.
+                    failureThreshold: 180
               resources:
                 requests:
                   cpu: 2000m
@@ -124,7 +141,7 @@ spec:
           containers:
             main:
               image:
-                tag: v3.3.3-cuda
+                tag: v4.0.1-cuda
               resources:
                 requests:
                   cpu: 1000m
