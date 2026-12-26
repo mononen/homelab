@@ -66,6 +66,10 @@ variable "nodes" {
     # k8s-wk-2: attached 2026-10-31 (hom-sst0). Changing it needs `talosctl -n 10.33.0.115 shutdown` first, then
     # `task tofu:apply ROOT=proxmox` (VM starts again via started = true; gpu.yaml applies live, modules load).
     gpu_attached = optional(bool, false)
+    # The x86-64-v* types hide pclmulqdq, which makes AES-GCM (TLS) slow. Haswell-noTSX has it.
+    # Do not use "host": ares has newer microcode flags than apollo, so a VM could not live-migrate to apollo.
+    # Changing it needs `talosctl -n <ip> shutdown` first, then `task tofu:apply ROOT=proxmox`.
+    cpu_type = optional(string, "x86-64-v3")
   }))
 
   default = {
@@ -87,7 +91,7 @@ variable "nodes" {
     "k8s-wk-0" = {
       vmid      = 113, node = "ares", role = "worker", cores = 16, memory = 49152
       datastore = "local-btrfs", disk_size = 64, ip = "10.33.0.113", storage_ip = "10.15.33.113"
-      mac_net0  = "BC:24:11:00:01:13", mac_net1 = "BC:24:11:00:02:13", gpu = false
+      mac_net0  = "BC:24:11:00:01:13", mac_net1 = "BC:24:11:00:02:13", gpu = false, cpu_type = "Haswell-noTSX"
     }
     "k8s-wk-1" = {
       vmid      = 114, node = "ares", role = "worker", cores = 16, memory = 49152

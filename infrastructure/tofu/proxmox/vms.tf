@@ -35,7 +35,7 @@ resource "proxmox_virtual_environment_vm" "talos" {
   cpu {
     cores   = each.value.cores
     sockets = 1
-    type    = "x86-64-v3"
+    type    = each.value.cpu_type
   }
 
   memory {
