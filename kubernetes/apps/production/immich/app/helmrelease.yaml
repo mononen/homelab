@@ -10,10 +10,13 @@ spec:
     name: immich
   # first install pulls the multi-GB CUDA machine-learning image
   timeout: 20m
+  # The chart schema has a remote $ref, which helm-controller does not resolve.
   install:
+    disableSchemaValidation: true
     remediation:
       retries: -1
   upgrade:
+    disableSchemaValidation: true
     cleanupOnFail: true
     remediation:
       retries: 3
