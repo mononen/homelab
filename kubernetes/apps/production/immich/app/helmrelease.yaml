@@ -8,8 +8,8 @@ spec:
   chartRef:
     kind: OCIRepository
     name: immich
-  # first install pulls the multi-GB CUDA machine-learning image
-  timeout: 20m
+  # The first start pulls the multi-GB CUDA machine-learning image, and migrations can take minutes.
+  timeout: 30m
   install:
     remediation:
       retries: -1
@@ -19,6 +19,18 @@ spec:
     strategy:
       name: RetryOnFailure
       retryInterval: 5m
+  postRenderers:
+    # The chart has no value for the progress deadline. The default of 10 minutes fails the release
+    # while the server still migrates the database; this one matches the startup probe.
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              name: immich-server
+            patch: |
+              - op: add
+                path: /spec/progressDeadlineSeconds
+                value: 1800
   values:
     # shared by server and machine-learning
     controllers:
