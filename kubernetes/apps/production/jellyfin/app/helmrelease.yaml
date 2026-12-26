@@ -24,7 +24,7 @@ spec:
           app:
             image:
               repository: linuxserver/jellyfin
-              tag: 12.1ubu2604-ls51
+              tag: 12.4ubu2604-ls65
             env:
               TZ: ${TIMEZONE}
               # NVENC/NVDEC need the "video" capability in addition to compute/utility
