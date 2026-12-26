@@ -13,6 +13,7 @@ spec:
     - name: ceph-csi-rbd
     - name: ceph-csi-cephfs
     - name: traefik-internal
+    - name: traefik-bastion
     - name: cert-manager-issuers
     - name: media-db-cluster
   path: ./kubernetes/apps/media/seerr/app

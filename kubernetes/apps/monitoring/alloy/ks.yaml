@@ -10,6 +10,7 @@ spec:
     labels:
       app.kubernetes.io/name: alloy
   dependsOn:
+    - name: traefik-bastion
     - name: prometheus-operator-crds
     - name: loki
   path: ./kubernetes/apps/monitoring/alloy/app

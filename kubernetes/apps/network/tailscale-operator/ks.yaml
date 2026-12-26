@@ -10,7 +10,7 @@ spec:
     labels:
       app.kubernetes.io/name: tailscale-operator
   dependsOn:
-    - name: traefik-internal
+    - name: traefik-bastion
   path: ./kubernetes/apps/network/tailscale-operator/app
   prune: true
   sourceRef:

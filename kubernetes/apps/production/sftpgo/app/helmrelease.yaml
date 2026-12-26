@@ -102,6 +102,7 @@ spec:
         className: internal
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-production
+          external-dns.home.arpa/lan-public: "true"
         hosts:
           - host: sftp.${SECRET_DOMAIN}
             paths:
@@ -113,23 +114,6 @@ spec:
           - hosts:
               - sftp.${SECRET_DOMAIN}
             secretName: sftpgo-tls
-      external:
-        # Public via Cloudflare tunnel, behind oauth2-proxy (Pocket ID) forward-auth.
-        className: external
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-production
-          traefik.ingress.kubernetes.io/router.middlewares: security-oauth2-proxy@kubernetescrd
-        hosts:
-          - host: sftp.adoah.dev
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - sftp.adoah.dev
-            secretName: sftpgo-external-tls
     persistence:
       config-file:
         type: configMap

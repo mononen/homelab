@@ -82,6 +82,7 @@ spec:
           className: internal
           annotations:
             cert-manager.io/cluster-issuer: letsencrypt-production
+            external-dns.home.arpa/lan-public: "true"
           hosts:
             - host: immich.adoah.dev
               paths:
@@ -93,18 +94,12 @@ spec:
             - hosts:
                 - immich.adoah.dev
               secretName: immich-tls
-        external:
+        bastion:
           enabled: true
-          className: external
+          className: bastion
           annotations:
             cert-manager.io/cluster-issuer: letsencrypt-production
           hosts:
-            - host: photos.mononen.dev
-              paths:
-                - path: /
-                  service:
-                    identifier: main
-                    port: http
             - host: photos.adoah.dev
               paths:
                 - path: /
@@ -113,11 +108,8 @@ spec:
                     port: http
           tls:
             - hosts:
-                - photos.mononen.dev
-              secretName: immich-public-tls
-            - hosts:
                 - photos.adoah.dev
-              secretName: immich-public-adoah-tls
+              secretName: photos-tls
     machine-learning:
       controllers:
         main:

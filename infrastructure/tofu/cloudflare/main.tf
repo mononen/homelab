@@ -118,17 +118,6 @@ resource "cloudflare_dns_record" "internal" {
   comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
 }
 
-# Former Tailscale bastion name; now LAN-only like every other public LAN record.
-resource "cloudflare_dns_record" "bastion" {
-  zone_id = local.zone_ids[var.apex_zone]
-  name    = "bastion.${var.apex_zone}"
-  type    = "CNAME"
-  content = "internal.${var.apex_zone}"
-  proxied = false
-  ttl     = 1
-  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
-}
-
 # Telemetry and Grafana resolve publicly to the Tailscale ingress proxy.
 resource "cloudflare_dns_record" "telemetry" {
   zone_id = local.zone_ids[var.apex_zone]

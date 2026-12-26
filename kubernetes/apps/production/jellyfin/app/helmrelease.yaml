@@ -105,6 +105,7 @@ spec:
         className: internal
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-production
+          external-dns.home.arpa/lan-public: "true"
         hosts:
           - host: jellyfin.adoah.dev
             paths:
@@ -116,32 +117,8 @@ spec:
           - hosts:
               - jellyfin.adoah.dev
             secretName: jellyfin-tls
-      lan-public:
-        # Former Tailscale-bastion names (.plans/lan-public-names.txt): public DNS -> LAN ingress.
-        className: internal
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt-production
-          external-dns.home.arpa/lan-public: "true"
-        hosts:
-          - host: jellyfin.mononen.dev
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-          - host: stream.mononen.dev
-            paths:
-              - path: /
-                service:
-                  identifier: app
-                  port: http
-        tls:
-          - hosts:
-              - jellyfin.mononen.dev
-              - stream.mononen.dev
-            secretName: jellyfin-mononen-tls
-      external:
-        className: external
+      bastion:
+        className: bastion
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-production
         hosts:
@@ -154,7 +131,7 @@ spec:
         tls:
           - hosts:
               - stream.adoah.dev
-            secretName: jellyfin-public-tls
+            secretName: stream-tls
     persistence:
       config:
         existingClaim: jellyfin-claim

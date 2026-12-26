@@ -6,7 +6,7 @@ metadata:
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-production
 spec:
-  ingressClassName: internal
+  ingressClassName: bastion
   rules:
     - host: profiles.telemetry.${SECRET_DOMAIN}
       http:

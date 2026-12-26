@@ -1,5 +1,6 @@
 ---
-# Tailnet access to the `internal` ingress class.
+# Tailscale access to the `bastion` ingress class only. This device is shared with people outside the tailnet:
+# never select traefik-internal here. A new Service gets a new Tailscale IP and loses its shares.
 apiVersion: v1
 kind: Service
 metadata:
@@ -11,7 +12,7 @@ spec:
   loadBalancerClass: tailscale
   selector:
     app.kubernetes.io/name: traefik
-    app.kubernetes.io/instance: traefik-internal-network
+    app.kubernetes.io/instance: traefik-bastion-network
   ports:
     - name: http
       port: 80
