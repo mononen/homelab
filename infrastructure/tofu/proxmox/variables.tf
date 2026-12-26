@@ -96,12 +96,13 @@ variable "nodes" {
     "k8s-wk-1" = {
       vmid      = 114, node = "ares", role = "worker", cores = 16, memory = 49152
       datastore = "local-btrfs", disk_size = 64, ip = "10.33.0.114", storage_ip = "10.15.33.114"
-      mac_net0  = "BC:24:11:00:01:14", mac_net1 = "BC:24:11:00:02:14", gpu = false
+      mac_net0  = "BC:24:11:00:01:14", mac_net1 = "BC:24:11:00:02:14", gpu = false, cpu_type = "Haswell-noTSX"
     }
     "k8s-wk-2" = {
       vmid      = 115, node = "apollo", role = "worker", cores = 16, memory = 49152
       datastore = "local-btrfs-apollo", disk_size = 64, ip = "10.33.0.115", storage_ip = "10.15.33.115"
       mac_net0  = "BC:24:11:00:01:15", mac_net1 = "BC:24:11:00:02:15", gpu = true, gpu_attached = true
+      cpu_type  = "Haswell-noTSX"
     }
   }
 
