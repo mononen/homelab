@@ -21,6 +21,15 @@ spec:
     remediation:
       retries: 3
   values:
+    # An operator that runs out of memory during a database operation leaves the cluster half changed.
+    operator:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 512Mi
+        limits:
+          cpu: "1"
+          memory: 1Gi
     # Embeds the StackGres dashboards of monitoring/kube-prometheus-stack Grafana in the Web Console.
     grafana:
       autoEmbed: true
