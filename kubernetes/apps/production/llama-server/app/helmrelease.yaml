@@ -132,10 +132,11 @@ spec:
             port: 8080
     ingress:
       app:
-        # LAN only, no API key (same exposure as the former ollama ingress).
+        # LAN and Tailscale (Home-UDM subnet router) only, no API key.
         className: internal
         annotations:
           cert-manager.io/cluster-issuer: letsencrypt-production
+          external-dns.home.arpa/lan-public: "true"
         hosts:
           - host: llm.${SECRET_DOMAIN}
             paths:
