@@ -283,6 +283,7 @@ annotation `external-dns.home.arpa/lan-public: "true"`; `external-dns-internal` 
 LoadBalancer Services with the annotation publish their
 LB IP (buildkit).
 
-Allowed names (all `.adoah.dev`): aurral, buildkit, copyparty, db, gallery, homebox, immich, inventree, jellyfin,
-jenkins, librespeed, llm, nzb, nzbget, ombi, omniview-marketplace, photosort, placeholder, prowlarr, qb, radarr,
-registry, seafile, seerr, sftp, slskd, sonarr, studio.evently, tdarr, vw. Adding a name to this list is an owner decision.
+Allowed names (all `.adoah.dev`): `aurral`, `buildkit`, `copyparty`, `db`, `gallery`, `homebox`, `immich`,
+`inventree`, `jellyfin`, `jenkins`, `librespeed`, `llm`, `nzb`, `nzbget`, `ombi`, `omniview-marketplace`,
+`photosort`, `placeholder`, `prowlarr`, `qb`, `radarr`, `registry`, `seafile`, `seerr`, `sftp`, `slskd`, `sonarr`,
+`studio.evently`, `tdarr`, `vw`. Adding a name to this list is an owner decision.
