@@ -11,14 +11,15 @@ spec:
     flavor: vanilla
     extensions:
       - name: vector
-        version: "0.7.2"
+        version: "0.8.7"
       - name: uuid-ossp
       - name: cube
       - name: earthdistance
       - name: pg_trgm
       - name: unaccent
+      # vchord builds with a newer compiler than vector (F16C halfvec code); Immich 4 uses it for its vector indexes.
       - name: vchord
-        version: "0.5.0"
+        version: "1.1.1"
   sgInstanceProfile: xlarge
   pods:
     persistentVolume:
