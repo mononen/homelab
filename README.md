@@ -264,7 +264,7 @@ LoadBalancer Services with the annotation publish their
 LB IP (buildkit). `bastion.adoah.dev` is a tofu CNAME → `internal.adoah.dev` (A 10.33.0.201) in
 `infrastructure/tofu/cloudflare`.
 
-Allowed names: aurral, copyparty, db, gallery, jenkins, nzb, nzbget, ombi, omniview-marketplace, photosort,
+Allowed names: aurral, copyparty, db, gallery, jenkins, llm, nzb, nzbget, ombi, omniview-marketplace, photosort,
 placeholder, prowlarr, qb, radarr, registry, seafile, seerr, sonarr, studio.evently, tdarr, requests, bastion,
 buildkit (all `.adoah.dev`); jellyfin.mononen.dev,
 requests.mononen.dev, stream.mononen.dev. Adding a name to this list is an owner decision.
