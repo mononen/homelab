@@ -7,12 +7,13 @@
 # folder. Hardlinks need no extra space while the download exists and keep the files after Aurral
 # deletes it (same CephFS mount /media).
 #
-# SABnzbd arguments: $1 final directory, $3 clean job name, $7 post-processing status (0 = OK).
+# SABnzbd 5.2 passes no arguments. It sets SAB_COMPLETE_DIR (final directory), SAB_FINAL_NAME
+# (clean job name) and SAB_PP_STATUS (post-processing status, 0 = OK).
 # The script always exits 0: a problem here must never fail the download for Aurral.
 
-src=$1
-name=$3
-status=$7
+src=$SAB_COMPLETE_DIR
+name=$SAB_FINAL_NAME
+status=$SAB_PP_STATUS
 dest_root=/media/music/albums
 
 if [ "$status" != 0 ]; then
