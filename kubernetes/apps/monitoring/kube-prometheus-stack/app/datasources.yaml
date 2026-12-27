@@ -30,6 +30,17 @@ data:
               url: $${__value.raw}
         secureJsonData:
           httpHeaderValue1: cluster
+      # Desktop telemetry from omniviewdev/ingest-gateway: tenant omniview.
+      - name: Loki (Omniview field)
+        uid: loki-omniview
+        type: loki
+        url: http://loki-gateway.monitoring.svc.cluster.local
+        access: proxy
+        editable: false
+        jsonData:
+          httpHeaderName1: X-Scope-OrgID
+        secureJsonData:
+          httpHeaderValue1: omniview
       - name: Tempo
         uid: tempo
         type: tempo

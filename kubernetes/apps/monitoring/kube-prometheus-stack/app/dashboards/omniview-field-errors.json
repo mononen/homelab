@@ -1,0 +1,1393 @@
+{
+  "uid": "ov-field-errors",
+  "title": "Omniview / Errors and crashes",
+  "description": "Crash reports (Loki index events from the ingest gateway; raw reports live in object storage), error ratios by error.type and op, plugin crashes.",
+  "tags": [
+    "omniview",
+    "field",
+    "errors",
+    "crashes"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-14d",
+    "to": "now"
+  },
+  "refresh": "",
+  "timezone": "utc",
+  "templating": {
+    "list": [
+      {
+        "name": "ds_prom",
+        "label": "Metrics",
+        "type": "datasource",
+        "query": "prometheus",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "mimir-omniview",
+          "value": "mimir-omniview"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "ds_loki",
+        "label": "Logs",
+        "type": "datasource",
+        "query": "loki",
+        "hide": 2,
+        "current": {
+          "selected": true,
+          "text": "loki-omniview",
+          "value": "loki-omniview"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "ds_tempo",
+        "label": "Traces",
+        "type": "datasource",
+        "query": "tempo",
+        "hide": 2,
+        "current": {
+          "selected": true,
+          "text": "tempo",
+          "value": "tempo"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "ds_pyroscope",
+        "label": "Profiles",
+        "type": "datasource",
+        "query": "grafana-pyroscope-datasource",
+        "hide": 2,
+        "current": {
+          "selected": true,
+          "text": "pyroscope",
+          "value": "pyroscope"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "channel",
+        "label": "Channel",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_session_count_total, omniview_channel)",
+          "refId": "channel-var"
+        },
+        "definition": "label_values(omniview_session_count_total, omniview_channel)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "version",
+        "label": "Version",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_session_count_total{omniview_channel=~\"$channel\"}, service_version)",
+          "refId": "version-var"
+        },
+        "definition": "label_values(omniview_session_count_total{omniview_channel=~\"$channel\"}, service_version)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 4,
+        "options": []
+      },
+      {
+        "name": "os",
+        "label": "OS",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_session_count_total, os_type)",
+          "refId": "os-var"
+        },
+        "definition": "label_values(omniview_session_count_total, os_type)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "perf_tier",
+        "label": "Perf tier",
+        "type": "custom",
+        "query": "low,mid,high",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "low",
+            "value": "low",
+            "selected": false
+          },
+          {
+            "text": "mid",
+            "value": "mid",
+            "selected": false
+          },
+          {
+            "text": "high",
+            "value": "high",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Omniview dashboards",
+      "type": "dashboards",
+      "tags": [
+        "omniview"
+      ],
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "Latest cumulative snapshots · one sample is enough · not changes during the range",
+      "id": 14,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Sessions · cumulative count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (service_version) (last_over_time(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (service_version) (timestamp(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}) or max_over_time(timestamp(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 15,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Bindings by outcome · cumulative mean and count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Mean = combined sum divided by combined count, not a percentile. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_outcome) (last_over_time(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_outcome) (last_over_time(omniview_binding_duration_milliseconds_sum{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__range])) / (sum by (omniview_outcome) (last_over_time(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__range])) > 0)",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_outcome) (timestamp(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}) or max_over_time(timestamp(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Mean",
+              "Value #C": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 16,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Plugin crashes · cumulative count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_plugin_id) (last_over_time(omniview_plugin_crashes_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_plugin_id) (timestamp(omniview_plugin_crashes_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}) or max_over_time(timestamp(omniview_plugin_crashes_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 17,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "Plugin quarantines · cumulative count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_plugin_id) (last_over_time(omniview_plugin_quarantines_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_plugin_id) (timestamp(omniview_plugin_quarantines_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}) or max_over_time(timestamp(omniview_plugin_quarantines_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 18,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      }
+    },
+    {
+      "type": "row",
+      "title": "Crash reports and windowed estimates · Crashes",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 13
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Crash rate per 1k sessions by version",
+      "description": "Crash index events (A) divided by sessions started (B). Caveat: crash reports upload at consent `crash`+, sessions only at `all`, so this over-states the rate until a consent-neutral session count exists (README, gaps). Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Mixed --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${ds_loki}"
+          },
+          "expr": "sum by (omniview_app_version) (count_over_time({service_name=\"omniview.ingest-gateway\"} | event=\"crash.received\" | omniview_app_version=~\"$version\" | omniview_channel=~\"$channel\" [$__range]))",
+          "hide": false,
+          "legendFormat": "",
+          "queryType": "instant",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_app_version) (label_replace(increase(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__range]), \"omniview_app_version\", \"$1\", \"service_version\", \"(.+)\"))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Crashes",
+              "Value #B": "Sessions"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "Crashes per 1k sessions",
+            "binary": {
+              "left": "Crashes",
+              "operator": "/",
+              "right": "Sessions"
+            },
+            "replaceFields": false
+          }
+        },
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "Crashes per 1k sessions",
+            "binary": {
+              "left": "Crashes per 1k sessions",
+              "operator": "*",
+              "right": "1000"
+            },
+            "replaceFields": false
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "omniview_app_version",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 14
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Crash reports by kind",
+      "description": "go_fatal, go_panic, webview, plugin.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${ds_loki}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${ds_loki}"
+          },
+          "expr": "sum by (omniview_crash_kind) (count_over_time({service_name=\"omniview.ingest-gateway\"} | event=\"crash.received\" | omniview_app_version=~\"$version\" [$__auto]))",
+          "hide": false,
+          "legendFormat": "{{omniview_crash_kind}}",
+          "queryType": "range",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 14
+      }
+    },
+    {
+      "type": "table",
+      "title": "Top crash fingerprints",
+      "description": "Fingerprint = hash of the normalised top frames, computed by the gateway. Open the raw report from object storage by fingerprint.",
+      "datasource": {
+        "type": "loki",
+        "uid": "${ds_loki}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${ds_loki}"
+          },
+          "expr": "topk(15, sum by (omniview_crash_fingerprint, omniview_crash_kind) (count_over_time({service_name=\"omniview.ingest-gateway\"} | event=\"crash.received\" | omniview_app_version=~\"$version\" [$__range])))",
+          "hide": false,
+          "legendFormat": "",
+          "queryType": "instant",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Reports"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Reports",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 4,
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 22
+      }
+    },
+    {
+      "type": "logs",
+      "title": "Recent crash index events",
+      "datasource": {
+        "type": "loki",
+        "uid": "${ds_loki}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "${ds_loki}"
+          },
+          "expr": "{service_name=\"omniview.ingest-gateway\"} | event=\"crash.received\" | omniview_app_version=~\"$version\"",
+          "hide": false,
+          "legendFormat": "",
+          "queryType": "range",
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "enableLogDetails": true,
+        "sortOrder": "Descending"
+      },
+      "id": 5,
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 22
+      }
+    },
+    {
+      "type": "row",
+      "title": "Errors",
+      "id": 6,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Binding errors/s by error.type",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (error_type) (rate(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_outcome=\"error\"}[$__rate_interval]))",
+          "hide": false,
+          "legendFormat": "{{error_type}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Error ratio by tier",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (rate(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_outcome=\"error\"}[$__rate_interval])) / sum by (omniview_machine_perf_tier) (rate(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__rate_interval]))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 8,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      }
+    },
+    {
+      "type": "table",
+      "title": "Error ratio by domain (worst 15)",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "topk(15, sum by (omniview_op_domain, error_type) (increase(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_outcome=\"error\"}[$__range])) / on (omniview_op_domain) group_left sum by (omniview_op_domain) (increase(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "Error ratio"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "Error ratio",
+                "desc": true
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Error ratio"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 9,
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 40
+      }
+    },
+    {
+      "type": "table",
+      "title": "Timeouts and cancellations by domain",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "topk(15, sum by (omniview_op_domain, omniview_outcome) (increase(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_outcome=~\"timeout|canceled\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "Calls"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 10,
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 40
+      }
+    },
+    {
+      "type": "row",
+      "title": "Plugins",
+      "id": 11,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 49
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin crashes by plugin and exit class",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_plugin_id, omniview_exit_class) (increase(omniview_plugin_crashes_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__rate_interval]))",
+          "hide": false,
+          "legendFormat": "{{omniview_plugin_id}} {{omniview_exit_class}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 12,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 50
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin quarantines",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_plugin_id) (increase(omniview_plugin_quarantines_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__rate_interval]))",
+          "hide": false,
+          "legendFormat": "{{omniview_plugin_id}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 13,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 50
+      }
+    }
+  ]
+}

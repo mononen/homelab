@@ -86,6 +86,34 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "omniview_updates" {
   }
 }
 
+# ingest.omniview.dev (desktop telemetry) also has its own tunnel (cloudflared: omniviewdev/ingest-gateway chart). It goes
+# straight to the gateway Service: the gateway's NetworkPolicy admits only this tunnel's connectors, not Traefik.
+resource "random_bytes" "omniview_ingest_tunnel_secret" {
+  length = 32
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared" "omniview_ingest" {
+  account_id    = var.account_id
+  name          = "omniview-ingest"
+  config_src    = "cloudflare"
+  tunnel_secret = random_bytes.omniview_ingest_tunnel_secret.base64
+}
+
+resource "cloudflare_zero_trust_tunnel_cloudflared_config" "omniview_ingest" {
+  account_id = var.account_id
+  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.omniview_ingest.id
+
+  config = {
+    ingress = [
+      {
+        hostname = "ingest.omniview.dev"
+        service  = "http://omniview-ingest-gateway.omniview.svc.cluster.local:8080"
+      },
+      { service = "http_status:404" },
+    ]
+  }
+}
+
 resource "cloudflare_dns_record" "apex" {
   zone_id = local.zone_ids[var.apex_zone]
   name    = var.apex_zone
@@ -159,6 +187,16 @@ resource "cloudflare_dns_record" "omniview_updates_origin" {
   comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
 }
 
+resource "cloudflare_dns_record" "omniview_ingest_origin" {
+  zone_id = local.zone_ids["mononen.dev"]
+  name    = "omniview-ingest-origin.mononen.dev"
+  type    = "CNAME"
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.omniview_ingest.id}.cfargotunnel.com"
+  proxied = true
+  ttl     = 1
+  comment = "Managed by OpenTofu (infrastructure/tofu/cloudflare)"
+}
+
 resource "cloudflare_dns_record" "update_portal" {
   zone_id = local.zone_ids[var.apex_zone]
   name    = "update-portal.${var.apex_zone}"
@@ -216,6 +254,11 @@ data "cloudflare_zero_trust_tunnel_cloudflared_token" "homelab" {
 data "cloudflare_zero_trust_tunnel_cloudflared_token" "omniview_updates" {
   account_id = var.account_id
   tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.omniview_updates.id
+}
+
+data "cloudflare_zero_trust_tunnel_cloudflared_token" "omniview_ingest" {
+  account_id = var.account_id
+  tunnel_id  = cloudflare_zero_trust_tunnel_cloudflared.omniview_ingest.id
 }
 
 # apex and www already existed (CNAME -> ipv4.adoah.dev); adopt them instead of creating.

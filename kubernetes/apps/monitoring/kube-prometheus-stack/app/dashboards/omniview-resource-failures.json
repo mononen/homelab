@@ -1,0 +1,268 @@
+{
+  "uid": "ov-resource-failures",
+  "title": "Omniview / Resource sync failures",
+  "description": "Terminal source-view errors from retained Tempo traces. An RPC may succeed before the view fails. Select a span ID or trace ID to open the full waterfall in Explore.",
+  "tags": [
+    "omniview",
+    "field",
+    "errors"
+  ],
+  "schemaVersion": 39,
+  "editable": true,
+  "timezone": "utc",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "refresh": "",
+  "links": [
+    {
+      "type": "link",
+      "title": "Field overview",
+      "url": "/d/ov-field-overview",
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Terminal failures · select a span ID to open the waterfall",
+      "description": "Up to 100 matching traces. Narrow the time window at the cap. No backend error is required. Missing plugin or HTTP fields mean the span did not report them. Use the column filters to isolate a release, resource kind or error code.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 10
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "tableType": "spans",
+          "limit": 100,
+          "query": "{ name = \"frontend.source_view.sync\" && status = error && span.omniview.outcome = \"error\" } | select(span.plugin_id, resource.service.version, span.omniview.resource.kind, span.omniview.error.code, span.error.type, span.omniview.op.name, span.attempt, span.http.response.status_code)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Returned failures by plugin, app version, resource and reason",
+      "description": "Counts the terminal spans returned above, including single incidents. Not a rate or a fleet total. Table column filters affect only the table where they are set.",
+      "gridPos": {
+        "x": 0,
+        "y": 10,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "datasource",
+        "uid": "-- Dashboard --"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "datasource",
+            "uid": "-- Dashboard --"
+          },
+          "panelId": 1
+        }
+      ],
+      "transformations": [
+        {
+          "id": "renameByRegex",
+          "options": {
+            "regex": "^(span|resource)\\.(.+)$",
+            "renamePattern": "$2"
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "plugin_id": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "service.version": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "omniview.resource.kind": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "omniview.error.code": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "error.type": {
+                "operation": "groupby",
+                "aggregations": []
+              },
+              "Span ID": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "count"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Span ID (count)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Failures"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Host view admission limits · select a span ID for the rejected attempt",
+      "description": "Each row is an open attempt, not a distinct user failure. Reason identifies the host gate. A page 429 does not prove the provider returned HTTP 429. Older builds did not record the gate.",
+      "gridPos": {
+        "x": 0,
+        "y": 18,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "tableType": "spans",
+          "limit": 100,
+          "query": "{ name = \"viewdata.open\" && status = error && span.omniview.error.code = \"RESOURCE_LIMIT\" } | select(span.reason, resource.service.version, span.omniview.error.code)"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "filterable": true
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^(traceIdHidden|Trace Service|Trace Name|Name|omniview.error.code)$"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Failures with plugin spans · select a trace ID for the full request path",
+      "description": "Separate search for traces containing both a failed view and plugin work, even if the plugin returned success. Compare operation, attempt and HTTP status in the waterfall. Missing downstream spans do not exclude an incident from the tables above.",
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "tempo",
+        "uid": "tempo"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "tempo"
+          },
+          "queryType": "traceql",
+          "tableType": "traces",
+          "limit": 100,
+          "query": "{ name = \"frontend.source_view.sync\" && status = error && span.omniview.outcome = \"error\" } && { name = \"resource.provider.request\" || name = \"kubernetes.resource.request\" || name = \"sdk.source.open\" }"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^([Tt]race[Ii][Dd]|Trace ID)$"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open full trace in Tempo",
+                    "targetBlank": true,
+                    "url": "/explore?schemaVersion=1&panes={\"trace\":{\"datasource\":\"tempo\",\"queries\":[{\"refId\":\"A\",\"datasource\":{\"type\":\"tempo\",\"uid\":\"tempo\"},\"queryType\":\"traceql\",\"query\":\"${__value.raw}\"}],\"range\":{\"from\":\"${__from}\",\"to\":\"${__to}\"}}}"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true
+      }
+    }
+  ]
+}

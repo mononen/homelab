@@ -43,6 +43,8 @@ spec:
         defaults:
           metrics_generator:
             processors: [service-graphs]
+            # Desktop clients choose the service names in their traces.
+            max_active_series: 10000
       resources:
         requests:
           cpu: 100m

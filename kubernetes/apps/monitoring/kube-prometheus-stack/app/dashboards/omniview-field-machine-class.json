@@ -1,0 +1,2850 @@
+{
+  "uid": "ov-field-machine-class",
+  "title": "Omniview / Machine class view",
+  "description": "Key SLIs split by machine tier, so a fast dev machine cannot hide slowness. Ratios compare the low tier with the high tier for the same filters.",
+  "tags": [
+    "omniview",
+    "field",
+    "performance",
+    "machine-class"
+  ],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-14d",
+    "to": "now"
+  },
+  "refresh": "",
+  "timezone": "utc",
+  "templating": {
+    "list": [
+      {
+        "name": "ds_prom",
+        "label": "Metrics",
+        "type": "datasource",
+        "query": "prometheus",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "mimir-omniview",
+          "value": "mimir-omniview"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "ds_loki",
+        "label": "Logs",
+        "type": "datasource",
+        "query": "loki",
+        "hide": 2,
+        "current": {
+          "selected": true,
+          "text": "loki-omniview",
+          "value": "loki-omniview"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "ds_tempo",
+        "label": "Traces",
+        "type": "datasource",
+        "query": "tempo",
+        "hide": 2,
+        "current": {
+          "selected": true,
+          "text": "tempo",
+          "value": "tempo"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "ds_pyroscope",
+        "label": "Profiles",
+        "type": "datasource",
+        "query": "grafana-pyroscope-datasource",
+        "hide": 2,
+        "current": {
+          "selected": true,
+          "text": "pyroscope",
+          "value": "pyroscope"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "channel",
+        "label": "Channel",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_session_count_total, omniview_channel)",
+          "refId": "channel-var"
+        },
+        "definition": "label_values(omniview_session_count_total, omniview_channel)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "version",
+        "label": "Version",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_session_count_total{omniview_channel=~\"$channel\"}, service_version)",
+          "refId": "version-var"
+        },
+        "definition": "label_values(omniview_session_count_total{omniview_channel=~\"$channel\"}, service_version)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 4,
+        "options": []
+      },
+      {
+        "name": "os",
+        "label": "OS",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_session_count_total, os_type)",
+          "refId": "os-var"
+        },
+        "definition": "label_values(omniview_session_count_total, os_type)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "perf_tier",
+        "label": "Perf tier",
+        "type": "custom",
+        "query": "low,mid,high",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "low",
+            "value": "low",
+            "selected": false
+          },
+          {
+            "text": "mid",
+            "value": "mid",
+            "selected": false
+          },
+          {
+            "text": "high",
+            "value": "high",
+            "selected": false
+          }
+        ]
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Omniview dashboards",
+      "type": "dashboards",
+      "tags": [
+        "omniview"
+      ],
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "Latest cumulative snapshots · one sample is enough · not changes during the range",
+      "id": 23,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "Sessions by tier · cumulative count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (last_over_time(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_machine_perf_tier) (timestamp(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}) or max_over_time(timestamp(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 24,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Startup phases by tier · cumulative mean and count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Mean = combined sum divided by combined count, not a percentile. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier, omniview_startup_phase) (histogram_count(last_over_time(omniview_startup_phase_duration_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier, omniview_startup_phase) (histogram_sum(last_over_time(omniview_startup_phase_duration_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))) / (sum by (omniview_machine_perf_tier, omniview_startup_phase) (histogram_count(last_over_time(omniview_startup_phase_duration_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))) > 0)",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_machine_perf_tier, omniview_startup_phase) (timestamp(omniview_startup_phase_duration_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}) or max_over_time(timestamp(omniview_startup_phase_duration_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Mean",
+              "Value #C": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 25,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "CPU utilisation by tier · cumulative mean and count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Mean = combined sum divided by combined count, not a percentile. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (histogram_count(last_over_time(omniview_process_cpu_utilization_percent{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (histogram_sum(last_over_time(omniview_process_cpu_utilization_percent{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))) / (sum by (omniview_machine_perf_tier) (histogram_count(last_over_time(omniview_process_cpu_utilization_percent{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))) > 0)",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_machine_perf_tier) (timestamp(omniview_process_cpu_utilization_percent{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}) or max_over_time(timestamp(omniview_process_cpu_utilization_percent{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Mean",
+              "Value #C": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 26,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "RSS by tier · cumulative mean and count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Mean = combined sum divided by combined count, not a percentile. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (histogram_count(last_over_time(omniview_process_memory_rss_bytes{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (histogram_sum(last_over_time(omniview_process_memory_rss_bytes{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))) / (sum by (omniview_machine_perf_tier) (histogram_count(last_over_time(omniview_process_memory_rss_bytes{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))) > 0)",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_machine_perf_tier) (timestamp(omniview_process_memory_rss_bytes{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}) or max_over_time(timestamp(omniview_process_memory_rss_bytes{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Mean",
+              "Value #C": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 27,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      }
+    },
+    {
+      "type": "table",
+      "title": "IPC heartbeat RTT by tier · cumulative mean and count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Mean = combined sum divided by combined count, not a percentile. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (histogram_count(last_over_time(omniview_ipc_heartbeat_rtt_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (histogram_sum(last_over_time(omniview_ipc_heartbeat_rtt_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))) / (sum by (omniview_machine_perf_tier) (histogram_count(last_over_time(omniview_ipc_heartbeat_rtt_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))) > 0)",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_machine_perf_tier) (timestamp(omniview_ipc_heartbeat_rtt_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}) or max_over_time(timestamp(omniview_ipc_heartbeat_rtt_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Mean",
+              "Value #C": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 28,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      }
+    },
+    {
+      "type": "table",
+      "title": "Binding latency by tier · cumulative mean and count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Mean = combined sum divided by combined count, not a percentile. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (last_over_time(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (last_over_time(omniview_binding_duration_milliseconds_sum{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])) / (sum by (omniview_machine_perf_tier) (last_over_time(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])) > 0)",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_machine_perf_tier) (timestamp(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}) or max_over_time(timestamp(omniview_binding_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Mean",
+              "Value #C": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 29,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      }
+    },
+    {
+      "type": "table",
+      "title": "Frame time by tier · cumulative mean and count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Mean = combined sum divided by combined count, not a percentile. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (last_over_time(omniview_ui_frame_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (last_over_time(omniview_ui_frame_duration_milliseconds_sum{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])) / (sum by (omniview_machine_perf_tier) (last_over_time(omniview_ui_frame_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])) > 0)",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_machine_perf_tier) (timestamp(omniview_ui_frame_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}) or max_over_time(timestamp(omniview_ui_frame_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Mean",
+              "Value #C": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 30,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 19
+      }
+    },
+    {
+      "type": "table",
+      "title": "Interaction latency by tier · cumulative mean and count",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range. Mean = combined sum divided by combined count, not a percentile. Last sample is the newest export in each group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (last_over_time(omniview_ui_interaction_latency_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (last_over_time(omniview_ui_interaction_latency_milliseconds_sum{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])) / (sum by (omniview_machine_perf_tier) (last_over_time(omniview_ui_interaction_latency_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])) > 0)",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(max by (omniview_machine_perf_tier) (timestamp(omniview_ui_interaction_latency_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}) or max_over_time(timestamp(omniview_ui_interaction_latency_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"})[$__range:5m])) > (time() - $__range_s)) * 1000",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "Count",
+              "Value #B": "Mean",
+              "Value #C": "Last sample (UTC)"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Last sample (UTC)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "dateTimeAsIso"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Mean"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "ms"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 31,
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 19
+      }
+    },
+    {
+      "type": "row",
+      "title": "Windowed estimates · two or more samples per series · Low vs high tier (ratio of p95; 1.0 = no gap)",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 25
+      },
+      "panels": []
+    },
+    {
+      "type": "stat",
+      "title": "Time to interactive: low / high",
+      "description": "p95 on low-tier machines divided by p95 on high-tier machines over the range. Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(histogram_quantile(0.95, sum(rate(omniview_startup_phase_duration_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"low\", omniview_startup_phase=\"ui_interactive\"}[$__range]))) / histogram_quantile(0.95, sum(rate(omniview_startup_phase_duration_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"high\", omniview_startup_phase=\"ui_interactive\"}[$__range])))) or (histogram_quantile(0.95, sum by (le) (rate(omniview_startup_phase_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"low\", omniview_startup_phase=\"ui_interactive\"}[$__range]))) / histogram_quantile(0.95, sum by (le) (rate(omniview_startup_phase_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"high\", omniview_startup_phase=\"ui_interactive\"}[$__range]))))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1.5
+              },
+              {
+                "color": "red",
+                "value": 2.5
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "id": 2,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 0,
+        "y": 26
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Binding latency: low / high",
+      "description": "p95 on low-tier machines divided by p95 on high-tier machines over the range. Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(omniview_binding_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"low\"}[$__range]))) / histogram_quantile(0.95, sum by (le) (rate(omniview_binding_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"high\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1.5
+              },
+              {
+                "color": "red",
+                "value": 2.5
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "id": 3,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 26
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Frame time: low / high",
+      "description": "p95 on low-tier machines divided by p95 on high-tier machines over the range. Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(omniview_ui_frame_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"low\"}[$__range]))) / histogram_quantile(0.95, sum by (le) (rate(omniview_ui_frame_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"high\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1.5
+              },
+              {
+                "color": "red",
+                "value": 2.5
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "id": 4,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 8,
+        "y": 26
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Interaction latency: low / high",
+      "description": "p95 on low-tier machines divided by p95 on high-tier machines over the range. Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(omniview_ui_interaction_latency_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"low\"}[$__range]))) / histogram_quantile(0.95, sum by (le) (rate(omniview_ui_interaction_latency_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"high\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1.5
+              },
+              {
+                "color": "red",
+                "value": 2.5
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "id": 5,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 12,
+        "y": 26
+      }
+    },
+    {
+      "type": "stat",
+      "title": "IPC heartbeat RTT: low / high",
+      "description": "p95 on low-tier machines divided by p95 on high-tier machines over the range. Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(histogram_quantile(0.95, sum(rate(omniview_ipc_heartbeat_rtt_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"low\"}[$__range]))) / histogram_quantile(0.95, sum(rate(omniview_ipc_heartbeat_rtt_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"high\"}[$__range])))) or (histogram_quantile(0.95, sum by (le) (rate(omniview_ipc_heartbeat_rtt_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"low\"}[$__range]))) / histogram_quantile(0.95, sum by (le) (rate(omniview_ipc_heartbeat_rtt_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"high\"}[$__range]))))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1.5
+              },
+              {
+                "color": "red",
+                "value": 2.5
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "id": 6,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 16,
+        "y": 26
+      }
+    },
+    {
+      "type": "stat",
+      "title": "Host RSS: low / high",
+      "description": "p95 on low-tier machines divided by p95 on high-tier machines over the range. Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(histogram_quantile(0.95, sum(rate(omniview_process_memory_rss_bytes{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"low\", omniview_process_type=\"host\"}[$__range]))) / histogram_quantile(0.95, sum(rate(omniview_process_memory_rss_bytes{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"high\", omniview_process_type=\"host\"}[$__range])))) or (histogram_quantile(0.95, sum by (le) (rate(omniview_process_memory_rss_bytes_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"low\", omniview_process_type=\"host\"}[$__range]))) / histogram_quantile(0.95, sum by (le) (rate(omniview_process_memory_rss_bytes_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=\"high\", omniview_process_type=\"host\"}[$__range]))))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1.5
+              },
+              {
+                "color": "red",
+                "value": 2.5
+              }
+            ]
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "auto",
+        "justifyMode": "auto"
+      },
+      "id": 7,
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 20,
+        "y": 26
+      }
+    },
+    {
+      "type": "row",
+      "title": "Tier breakdown over time (p95)",
+      "id": 8,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 31
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Time to interactive p95 by tier",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(histogram_quantile(0.95, sum by (omniview_machine_perf_tier) (rate(omniview_startup_phase_duration_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_startup_phase=\"ui_interactive\"}[$__rate_interval])))) or (histogram_quantile(0.95, sum by (le, omniview_machine_perf_tier) (rate(omniview_startup_phase_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_startup_phase=\"ui_interactive\"}[$__rate_interval]))))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": true,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mid"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 9,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 32
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Binding latency p95 by tier",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, omniview_machine_perf_tier) (rate(omniview_binding_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__rate_interval])))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": true,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mid"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 10,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 32
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Frame time p95 by tier",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, omniview_machine_perf_tier) (rate(omniview_ui_frame_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__rate_interval])))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": true,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mid"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 11,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 32
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Interaction latency p95 by tier",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, omniview_machine_perf_tier) (rate(omniview_ui_interaction_latency_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__rate_interval])))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": true,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mid"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 12,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 40
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "IPC heartbeat RTT p95 by tier",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(histogram_quantile(0.95, sum by (omniview_machine_perf_tier) (rate(omniview_ipc_heartbeat_rtt_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__rate_interval])))) or (histogram_quantile(0.95, sum by (le, omniview_machine_perf_tier) (rate(omniview_ipc_heartbeat_rtt_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__rate_interval]))))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": true,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mid"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 13,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 40
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Host RSS p95 by tier",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(histogram_quantile(0.95, sum by (omniview_machine_perf_tier) (rate(omniview_process_memory_rss_bytes{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_process_type=\"host\"}[$__rate_interval])))) or (histogram_quantile(0.95, sum by (le, omniview_machine_perf_tier) (rate(omniview_process_memory_rss_bytes_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_process_type=\"host\"}[$__rate_interval]))))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": true,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mid"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 14,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 40
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Long frames per visible minute by tier",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (increase(omniview_ui_long_frame_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__rate_interval])) / (sum by (omniview_machine_perf_tier) (increase(omniview_ui_frame_duration_milliseconds_sum{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__rate_interval])) / 60000)",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mid"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 15,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 48
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Stalls per 1k sessions by tier",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (increase(omniview_stall_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__rate_interval])) / sum by (omniview_machine_perf_tier) (increase(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__rate_interval])) * 1000",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "always",
+            "spanNulls": false,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "low"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "red"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mid"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "orange"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "high"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "green"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "mean",
+            "max",
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 16,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 48
+      }
+    },
+    {
+      "type": "row",
+      "title": "Hardware classes (TTI p95 over the range)",
+      "id": 17,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 56
+      },
+      "panels": []
+    },
+    {
+      "type": "table",
+      "title": "TTI p95 by CPU class x memory class",
+      "description": "Rows: logical-core bucket, columns: memory bucket. Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(histogram_quantile(0.95, sum by (omniview_machine_cpu_class, omniview_machine_mem_class) (rate(omniview_startup_phase_duration_milliseconds{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_startup_phase=\"ui_interactive\"}[$__range])))) or (histogram_quantile(0.95, sum by (le, omniview_machine_cpu_class, omniview_machine_mem_class) (rate(omniview_startup_phase_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_startup_phase=\"ui_interactive\"}[$__range]))))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "omniview_machine_mem_class",
+            "rowField": "omniview_machine_cpu_class",
+            "valueField": "Value"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 18,
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 0,
+        "y": 57
+      }
+    },
+    {
+      "type": "table",
+      "title": "Frame p95 by display refresh class and engine",
+      "description": "Windowed estimate. Each series needs at least two samples in the window. For single exports, see cumulative snapshots above.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, omniview_display_refresh_class, omniview_webview_engine) (rate(omniview_ui_frame_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "omniview_webview_engine",
+            "rowField": "omniview_display_refresh_class",
+            "valueField": "Value"
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 19,
+      "gridPos": {
+        "h": 9,
+        "w": 12,
+        "x": 12,
+        "y": 57
+      }
+    },
+    {
+      "type": "piechart",
+      "title": "Sessions by tier · cumulative snapshot",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_perf_tier) (last_over_time(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_perf_tier}}",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "id": 20,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 66
+      }
+    },
+    {
+      "type": "piechart",
+      "title": "Sessions by CPU class · cumulative snapshot",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_cpu_class) (last_over_time(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_cpu_class}}",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "id": 21,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 66
+      }
+    },
+    {
+      "type": "piechart",
+      "title": "Sessions by memory class · cumulative snapshot",
+      "description": "Uses the latest cumulative value per series seen in the selected range. Counts can include earlier activity and omit activity before resets. They are not increases during the range.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_machine_mem_class) (last_over_time(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\"}[$__range]))",
+          "hide": false,
+          "legendFormat": "{{omniview_machine_mem_class}}",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "pieType": "donut",
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "values": [
+            "value",
+            "percent"
+          ]
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "id": 22,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 66
+      }
+    }
+  ]
+}

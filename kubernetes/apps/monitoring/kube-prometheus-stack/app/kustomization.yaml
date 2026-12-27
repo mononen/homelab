@@ -58,6 +58,12 @@ configMapGenerator:
       - ./dashboards/omniview-updates.json
       - ./dashboards/omniview-activity.json
       - ./dashboards/omniview-delivery.json
+      - ./dashboards/omniview-field-errors.json
+      - ./dashboards/omniview-field-machine-class.json
+      - ./dashboards/omniview-field-overview.json
+      - ./dashboards/omniview-ingest.json
+      - ./dashboards/omniview-plugins.json
+      - ./dashboards/omniview-resource-failures.json
     options:
       annotations:
         grafana_folder: Omniview
