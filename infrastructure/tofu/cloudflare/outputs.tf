@@ -16,7 +16,7 @@ output "omniview_updates_tunnel_token" {
 }
 
 output "omniview_ingest_tunnel_token" {
-  description = "cloudflared run token; written to kubernetes/apps/omniview/omniview-ingest/app/secret-tunnel.sops.yaml by task cloudflare:omniview-ingest-tunnel-secret."
+  description = "cloudflared run token; written to kubernetes/apps/omniview/omniview-telemetry-ingest-transport-service/app/secret-tunnel.sops.yaml by task cloudflare:omniview-ingest-tunnel-secret."
   value       = data.cloudflare_zero_trust_tunnel_cloudflared_token.omniview_ingest.token
   sensitive   = true
 }

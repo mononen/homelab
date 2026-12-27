@@ -4,6 +4,6 @@ kind: Kustomization
 resources:
   - ./namespace.yaml
   - ./ci-deploy-rbac.yaml
-  - ./omniview-ingest/ks.yaml
+  - ./omniview-telemetry-ingest-transport-service/ks.yaml
   - ./omniview-marketplace/ks.yaml
   - ./omniview-update-service/ks.yaml

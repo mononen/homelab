@@ -107,10 +107,10 @@
         "name": "relay_job",
         "label": "Relay job regex",
         "type": "textbox",
-        "query": "omniview-ingest-relay",
+        "query": "omniview-telemetry-ingest-transport-service-relay",
         "current": {
-          "text": "omniview-ingest-relay",
-          "value": "omniview-ingest-relay"
+          "text": "omniview-telemetry-ingest-transport-service-relay",
+          "value": "omniview-telemetry-ingest-transport-service-relay"
         },
         "options": []
       }

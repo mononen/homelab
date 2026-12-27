@@ -74,7 +74,7 @@ spec:
           compactor_blocks_retention_period: 1y
         querier:
           max_concurrent: 16
-    # Tenant of the Omniview desktop telemetry (omniviewdev/ingest-gateway). Anyone on the internet can send to it, so
+    # Tenant of the Omniview desktop telemetry (omniviewdev/telemetry-ingest-transport-service). Anyone on the internet can send to it, so
     # it has its own limits; the homelab's data is in the default tenant, without a series limit.
     runtimeConfig:
       overrides:

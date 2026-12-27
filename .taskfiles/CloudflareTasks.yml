@@ -28,8 +28,8 @@ tasks:
       - task: write-tunnel-secret
         vars:
           OUTPUT: omniview_ingest_tunnel_token
-          SECRET_FILE: "{{.KUBERNETES_DIR}}/apps/omniview/omniview-ingest/app/secret-tunnel.sops.yaml"
-          NAME: omniview-ingest-tunnel
+          SECRET_FILE: "{{.KUBERNETES_DIR}}/apps/omniview/omniview-telemetry-ingest-transport-service/app/secret-tunnel.sops.yaml"
+          NAME: omniview-telemetry-ingest-transport-service-tunnel
           NAMESPACE: omniview
 
   write-tunnel-secret:

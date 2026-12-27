@@ -213,8 +213,8 @@ Omniview APIs. After a rotation, reconcile the Secret and restart them by hand.
   routed by its own `omniview-updates` tunnel (connectors: update-service chart, token:
   `task cloudflare:omniview-updates-tunnel-secret`) to an `external` ingress.
 - `ingest.omniview.dev` (desktop telemetry, anonymous senders) has custom origin `omniview-ingest-origin.mononen.dev` and
-  its own `omniview-ingest` tunnel (connectors: ingest-gateway chart, token:
-  `task cloudflare:omniview-ingest-tunnel-secret`) straight to the Service `omniview-ingest-gateway`. Its metrics and
+  its own `omniview-ingest` tunnel (connectors: telemetry-ingest-transport-service chart, token:
+  `task cloudflare:omniview-ingest-tunnel-secret`) straight to the Service `omniview-telemetry-ingest-transport-service-gateway`. Its metrics and
   logs go to the tenant `omniview` in Mimir and Loki, which has its own limits. Its reports go to the RGW bucket
   `omniview-ingest-reports` (owner user `omniview-reports`, keys: `infrastructure/rgw/omniview-reports.sops.env`).
 - LAN DNS: Pi-hole (10.10.16.1) forwards `adoah.dev` to k8s-gateway 10.33.0.200, which answers every
@@ -248,7 +248,7 @@ not in this repository. Deploy from a stream outside that pattern only if it is 
 | mononendev (`homelab`)   | `development/github-runner`   | ClusterRole `github-runner-helm-deploy`, cluster-wide                                        | `production/photosort`, `media/aurral` (workflow `homelab.yml`)                                      |
 | omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-marketplace` (repository `omniviewdev/marketplace`, workflow `homelab.yml`)       |
 | omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-update-service` (repository `omniviewdev/update-service`, workflow `homelab.yml`) |
-| omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-ingest` (repository `omniviewdev/ingest-gateway`, workflow `ci.yml`)              |
+| omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-telemetry-ingest-transport-service` (repository `omniviewdev/telemetry-ingest-transport-service`, workflow `ci.yml`)              |
 
 Flux does not manage these releases; this repository keeps only what the CI charts read: pull secret `harbor-pull`
 (`robot$k8s-pull`), app secrets (`<app>-db` etc.), static PV/PVC (`media/aurral-config`) and VolSync

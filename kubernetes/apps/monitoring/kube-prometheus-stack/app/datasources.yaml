@@ -30,7 +30,7 @@ data:
               url: $${__value.raw}
         secureJsonData:
           httpHeaderValue1: cluster
-      # Desktop telemetry from omniviewdev/ingest-gateway: tenant omniview.
+      # Desktop telemetry from omniviewdev/telemetry-ingest-transport-service: tenant omniview.
       - name: Loki (Omniview field)
         uid: loki-omniview
         type: loki

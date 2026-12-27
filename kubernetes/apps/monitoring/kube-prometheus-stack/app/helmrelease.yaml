@@ -125,7 +125,7 @@ spec:
             exemplarTraceIdDestinations:
               - name: trace_id
                 datasourceUid: tempo
-        # Desktop telemetry from omniviewdev/ingest-gateway: tenant omniview.
+        # Desktop telemetry from omniviewdev/telemetry-ingest-transport-service: tenant omniview.
         - name: Mimir (Omniview field)
           uid: mimir-omniview
           type: prometheus

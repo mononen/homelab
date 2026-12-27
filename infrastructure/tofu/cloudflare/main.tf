@@ -86,7 +86,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "omniview_updates" {
   }
 }
 
-# ingest.omniview.dev (desktop telemetry) also has its own tunnel (cloudflared: omniviewdev/ingest-gateway chart). It goes
+# ingest.omniview.dev (desktop telemetry) also has its own tunnel (cloudflared: omniviewdev/telemetry-ingest-transport-service chart). It goes
 # straight to the gateway Service: the gateway's NetworkPolicy admits only this tunnel's connectors, not Traefik.
 resource "random_bytes" "omniview_ingest_tunnel_secret" {
   length = 32
@@ -107,7 +107,7 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "omniview_ingest" {
     ingress = [
       {
         hostname = "ingest.omniview.dev"
-        service  = "http://omniview-ingest-gateway.omniview.svc.cluster.local:8080"
+        service  = "http://omniview-telemetry-ingest-transport-service-gateway.omniview.svc.cluster.local:8080"
       },
       { service = "http_status:404" },
     ]
