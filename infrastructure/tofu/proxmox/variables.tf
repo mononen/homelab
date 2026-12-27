@@ -22,7 +22,7 @@ variable "cluster_endpoint" {
 }
 
 variable "vip" {
-  description = "Talos layer-2 VIP shared by the control-plane nodes. Not 10.33.0.10: the old k3s cluster's kube-vip holds it during the blue-green migration."
+  description = "Talos layer-2 VIP shared by the control-plane nodes."
   type        = string
   default     = "10.33.0.11"
 }
