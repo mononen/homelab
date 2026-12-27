@@ -1,0 +1,48 @@
+---
+# HTTPS on the tailnet for `ovperf inbox` (omniviewdev/ovperf, docs/inbox.md): the Ceph object gateway itself speaks
+# plain HTTP. Only the report bucket is routed; the key of each duty decides what a caller may do.
+apiVersion: v1
+kind: Service
+metadata:
+  name: omniview-reports-rgw
+spec:
+  ports:
+    - name: http
+      port: 7480
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: omniview-reports-rgw
+  labels:
+    kubernetes.io/service-name: omniview-reports-rgw
+addressType: IPv4
+ports:
+  - name: http
+    port: 7480
+endpoints:
+  - addresses: ["10.10.32.3"]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: omniview-reports
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+spec:
+  ingressClassName: bastion
+  rules:
+    - host: omniview-reports.${SECRET_DOMAIN}
+      http:
+        paths:
+          - path: /omniview-ingest-reports
+            pathType: Prefix
+            backend:
+              service:
+                name: omniview-reports-rgw
+                port:
+                  number: 7480
+  tls:
+    - secretName: omniview-reports-tls
+      hosts:
+        - omniview-reports.${SECRET_DOMAIN}
