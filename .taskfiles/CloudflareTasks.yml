@@ -22,6 +22,16 @@ tasks:
           NAME: omniview-update-service-tunnel
           NAMESPACE: omniview
 
+  omniview-ingest-tunnel-secret:
+    desc: Write the omniview-ingest tunnel token secret from the cloudflare tofu output (sops-encrypted)
+    cmds:
+      - task: write-tunnel-secret
+        vars:
+          OUTPUT: omniview_ingest_tunnel_token
+          SECRET_FILE: "{{.KUBERNETES_DIR}}/apps/omniview/omniview-telemetry-ingest-transport-service/app/secret-tunnel.sops.yaml"
+          NAME: omniview-telemetry-ingest-transport-service-tunnel
+          NAMESPACE: omniview
+
   write-tunnel-secret:
     internal: true
     requires: { vars: [OUTPUT, SECRET_FILE, NAME, NAMESPACE] }

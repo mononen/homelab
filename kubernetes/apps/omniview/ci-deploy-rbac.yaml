@@ -1,6 +1,7 @@
 ---
 # The omniviewdev runners (ServiceAccount development/omniview-runner, see
-# ../development/github-runners/runners/rbac.yaml) helm-deploy omniview-marketplace and omniview-update-service here.
+# ../development/github-runners/runners/rbac.yaml) helm-deploy omniview-marketplace,
+# omniview-update-service and omniview-telemetry-ingest-transport-service here.
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:

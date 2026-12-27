@@ -125,6 +125,24 @@ spec:
             exemplarTraceIdDestinations:
               - name: trace_id
                 datasourceUid: tempo
+        # Desktop telemetry from omniviewdev/telemetry-ingest-transport-service: tenant omniview.
+        - name: Mimir (Omniview field)
+          uid: mimir-omniview
+          type: prometheus
+          url: http://mimir-gateway.monitoring.svc.cluster.local/prometheus
+          access: proxy
+          editable: false
+          basicAuth: true
+          basicAuthUser: $${MIMIR_USERNAME}
+          secureJsonData:
+            basicAuthPassword: $${MIMIR_PASSWORD}
+            httpHeaderValue1: omniview
+          jsonData:
+            prometheusType: Mimir
+            httpHeaderName1: X-Scope-OrgID
+            exemplarTraceIdDestinations:
+              - name: trace_id
+                datasourceUid: tempo
         - name: Pyroscope
           uid: pyroscope
           type: grafana-pyroscope-datasource

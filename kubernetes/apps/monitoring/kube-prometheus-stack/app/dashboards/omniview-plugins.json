@@ -1,0 +1,1066 @@
+{
+  "uid": "ov-plugins",
+  "title": "Omniview / Plugins",
+  "description": "Per-plugin load time, RPC latency, streams, crashes, quarantines and resource use.",
+  "tags": ["omniview", "plugins"],
+  "editable": true,
+  "graphTooltip": 1,
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "refresh": "",
+  "timezone": "utc",
+  "templating": {
+    "list": [
+      {
+        "name": "ds_prom",
+        "label": "Metrics",
+        "type": "datasource",
+        "query": "prometheus",
+        "hide": 0,
+        "current": {
+          "selected": true,
+          "text": "mimir-omniview",
+          "value": "mimir-omniview"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "ds_loki",
+        "label": "Logs",
+        "type": "datasource",
+        "query": "loki",
+        "hide": 2,
+        "current": {
+          "selected": true,
+          "text": "loki-omniview",
+          "value": "loki-omniview"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "ds_tempo",
+        "label": "Traces",
+        "type": "datasource",
+        "query": "tempo",
+        "hide": 2,
+        "current": {
+          "selected": true,
+          "text": "tempo",
+          "value": "tempo"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "ds_pyroscope",
+        "label": "Profiles",
+        "type": "datasource",
+        "query": "grafana-pyroscope-datasource",
+        "hide": 2,
+        "current": {
+          "selected": true,
+          "text": "pyroscope",
+          "value": "pyroscope"
+        },
+        "regex": "",
+        "refresh": 1
+      },
+      {
+        "name": "channel",
+        "label": "Channel",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_session_count_total, omniview_channel)",
+          "refId": "channel-var"
+        },
+        "definition": "label_values(omniview_session_count_total, omniview_channel)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "version",
+        "label": "Version",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_session_count_total{omniview_channel=~\"$channel\"}, service_version)",
+          "refId": "version-var"
+        },
+        "definition": "label_values(omniview_session_count_total{omniview_channel=~\"$channel\"}, service_version)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "sort": 4,
+        "options": []
+      },
+      {
+        "name": "os",
+        "label": "OS",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_session_count_total, os_type)",
+          "refId": "os-var"
+        },
+        "definition": "label_values(omniview_session_count_total, os_type)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "sort": 1,
+        "options": []
+      },
+      {
+        "name": "perf_tier",
+        "label": "Perf tier",
+        "type": "custom",
+        "query": "low,mid,high",
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "options": [
+          {
+            "text": "All",
+            "value": "$__all",
+            "selected": true
+          },
+          {
+            "text": "low",
+            "value": "low",
+            "selected": false
+          },
+          {
+            "text": "mid",
+            "value": "mid",
+            "selected": false
+          },
+          {
+            "text": "high",
+            "value": "high",
+            "selected": false
+          }
+        ]
+      },
+      {
+        "name": "plugin",
+        "label": "Plugin",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${ds_prom}"
+        },
+        "query": {
+          "query": "label_values(omniview_plugin_load_duration_milliseconds_count, omniview_plugin_id)",
+          "refId": "plugin-var"
+        },
+        "definition": "label_values(omniview_plugin_load_duration_milliseconds_count, omniview_plugin_id)",
+        "refresh": 2,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": ["All"],
+          "value": ["$__all"]
+        },
+        "sort": 1,
+        "options": []
+      }
+    ]
+  },
+  "annotations": {
+    "list": [
+      {
+        "builtIn": 1,
+        "datasource": {
+          "type": "grafana",
+          "uid": "-- Grafana --"
+        },
+        "enable": true,
+        "hide": true,
+        "iconColor": "rgba(0, 211, 255, 1)",
+        "name": "Annotations & Alerts",
+        "type": "dashboard"
+      }
+    ]
+  },
+  "links": [
+    {
+      "title": "Omniview dashboards",
+      "type": "dashboards",
+      "tags": ["omniview"],
+      "asDropdown": true,
+      "includeVars": true,
+      "keepTime": true
+    }
+  ],
+  "panels": [
+    {
+      "type": "row",
+      "title": "Load",
+      "id": 1,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin load p95 by plugin",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, omniview_plugin_id) (rate(omniview_plugin_load_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__rate_interval])))",
+          "hide": false,
+          "legendFormat": "{{omniview_plugin_id}}",
+          "exemplar": true,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max", "lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 2,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 1
+      }
+    },
+    {
+      "type": "table",
+      "title": "Plugin load p50 / p95 by plugin and plugin version",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.5, sum by (le, omniview_plugin_id, omniview_plugin_version) (rate(omniview_plugin_load_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, omniview_plugin_id, omniview_plugin_version) (rate(omniview_plugin_load_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__range])))",
+          "hide": false,
+          "legendFormat": "__auto",
+          "exemplar": false,
+          "instant": true,
+          "range": false,
+          "format": "table",
+          "editorMode": "code"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value #A": "p50",
+              "Value #B": "p95"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "id": 3,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 1
+      }
+    },
+    {
+      "type": "heatmap",
+      "title": "Plugin load distribution",
+      "description": " Exemplars (dots) open the trace in Tempo.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (le) (increase(omniview_plugin_load_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__rate_interval]))",
+          "hide": false,
+          "legendFormat": "{{le}}",
+          "exemplar": true,
+          "instant": false,
+          "range": true,
+          "format": "heatmap",
+          "editorMode": "code"
+        }
+      ],
+      "options": {
+        "calculate": false,
+        "yAxis": {
+          "unit": "ms",
+          "axisPlacement": "left"
+        },
+        "cellGap": 1,
+        "color": {
+          "mode": "scheme",
+          "scheme": "Oranges",
+          "scale": "exponential",
+          "exponent": 0.5,
+          "steps": 64
+        },
+        "exemplars": {
+          "color": "rgba(255,0,255,0.7)"
+        },
+        "filterValues": {
+          "le": 1e-9
+        },
+        "rowsFrame": {
+          "layout": "auto"
+        },
+        "tooltip": {
+          "mode": "single",
+          "yHistogram": true
+        },
+        "legend": {
+          "show": true
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "id": 4,
+      "gridPos": {
+        "h": 8,
+        "w": 24,
+        "x": 0,
+        "y": 9
+      }
+    },
+    {
+      "type": "row",
+      "title": "RPC and streams",
+      "id": 5,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 17
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin RPC p95 by plugin and method",
+      "description": "Host-side gRPC client latency per plugin (proposed omniview.plugin.rpc.duration).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "topk(15, histogram_quantile(0.95, sum by (le, omniview_plugin_id, rpc_method) (rate(omniview_plugin_rpc_duration_milliseconds_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__rate_interval]))))",
+          "hide": false,
+          "legendFormat": "{{omniview_plugin_id}} {{rpc_method}}",
+          "exemplar": true,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max", "lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 6,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 18
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin RPC error ratio by plugin",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_plugin_id) (rate(omniview_plugin_rpc_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\", omniview_outcome!=\"success\"}[$__rate_interval])) / sum by (omniview_plugin_id) (rate(omniview_plugin_rpc_duration_milliseconds_count{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__rate_interval]))",
+          "hide": false,
+          "legendFormat": "{{omniview_plugin_id}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max", "lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 7,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 18
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Stream events/s by plugin and stream kind",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_plugin_id, omniview_stream_kind) (rate(omniview_plugin_stream_events_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__rate_interval]))",
+          "hide": false,
+          "legendFormat": "{{omniview_plugin_id}} {{omniview_stream_kind}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max", "lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 8,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 26
+      }
+    },
+    {
+      "type": "table",
+      "title": "Recent plugin error traces",
+      "datasource": {
+        "type": "tempo",
+        "uid": "${ds_tempo}"
+      },
+      "description": "TraceQL over sampled traces (errors are always kept by the relay's tail sampler).",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "tempo",
+            "uid": "${ds_tempo}"
+          },
+          "queryType": "traceql",
+          "limit": 20,
+          "tableType": "traces",
+          "query": "{ resource.service.name =~ \"omniview.plugin.${plugin:regex}\" && status = error }"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "id": 9,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 26
+      }
+    },
+    {
+      "type": "row",
+      "title": "Stability",
+      "id": 10,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 34
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin crashes",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_plugin_id, omniview_exit_class) (increase(omniview_plugin_crashes_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__rate_interval]))",
+          "hide": false,
+          "legendFormat": "{{omniview_plugin_id}} {{omniview_exit_class}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max", "lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 11,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 35
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin quarantines",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_plugin_id) (increase(omniview_plugin_quarantines_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__rate_interval]))",
+          "hide": false,
+          "legendFormat": "{{omniview_plugin_id}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 60,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max", "lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 12,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 35
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin crashes per 1k sessions",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "sum by (omniview_plugin_id) (increase(omniview_plugin_crashes_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\"}[$__rate_interval])) / on () group_left sum(increase(omniview_session_count_total{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\"}[$__rate_interval])) * 1000",
+          "hide": false,
+          "legendFormat": "{{omniview_plugin_id}}",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max", "lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 13,
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 35
+      }
+    },
+    {
+      "type": "row",
+      "title": "Resources",
+      "id": 14,
+      "collapsed": false,
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 43
+      },
+      "panels": []
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin RSS p95 (all plugins)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(histogram_quantile(0.95, sum(rate(omniview_process_memory_rss_bytes{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_process_type=\"plugin\"}[$__rate_interval])))) or (histogram_quantile(0.95, sum by (le, omniview_plugin_id) (rate(omniview_process_memory_rss_bytes_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\", omniview_process_type=\"plugin\"}[$__rate_interval]))))",
+          "hide": false,
+          "legendFormat": "All plugins",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max", "lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 15,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 44
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Plugin CPU utilisation p95 (all plugins)",
+      "description": "",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${ds_prom}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${ds_prom}"
+          },
+          "expr": "(histogram_quantile(0.95, sum(rate(omniview_process_cpu_utilization_percent{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_process_type=\"plugin\"}[$__rate_interval])))) or (100 * (histogram_quantile(0.95, sum by (le, omniview_plugin_id) (rate(omniview_process_cpu_utilization_bucket{service_version=~\"$version\", omniview_channel=~\"$channel\", os_type=~\"$os\", omniview_machine_perf_tier=~\"$perf_tier\", omniview_plugin_id=~\"$plugin\", omniview_process_type=\"plugin\"}[$__rate_interval])))))",
+          "hide": false,
+          "legendFormat": "All plugins",
+          "exemplar": false,
+          "instant": false,
+          "range": true,
+          "format": "time_series",
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 1,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": true,
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": ["mean", "max", "lastNotNull"]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "id": 16,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 44
+      }
+    },
+    {
+      "type": "flamegraph",
+      "title": "CPU profile ($plugin, profiling cohort)",
+      "datasource": {
+        "type": "grafana-pyroscope-datasource",
+        "uid": "${ds_pyroscope}"
+      },
+      "description": "Pyroscope push from the 1-5% profiling cohort and triggered windows. Empty until profiles are uploaded.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "grafana-pyroscope-datasource",
+            "uid": "${ds_pyroscope}"
+          },
+          "queryType": "profile",
+          "profileTypeId": "process_cpu:cpu:nanoseconds:cpu:nanoseconds",
+          "labelSelector": "{service_name=~\"omniview.plugin.${plugin:regex}\"}",
+          "groupBy": []
+        }
+      ],
+      "id": 17,
+      "gridPos": {
+        "h": 10,
+        "w": 24,
+        "x": 0,
+        "y": 52
+      }
+    }
+  ]
+}
