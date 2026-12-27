@@ -2,11 +2,7 @@
   "uid": "ov-resource-failures",
   "title": "Omniview / Resource sync failures",
   "description": "Terminal source-view errors from retained Tempo traces. An RPC may succeed before the view fails. Select a span ID or trace ID to open the full waterfall in Explore.",
-  "tags": [
-    "omniview",
-    "field",
-    "errors"
-  ],
+  "tags": ["omniview", "field", "errors"],
   "schemaVersion": 39,
   "editable": true,
   "timezone": "utc",
@@ -123,9 +119,7 @@
               },
               "Span ID": {
                 "operation": "aggregate",
-                "aggregations": [
-                  "count"
-                ]
+                "aggregations": ["count"]
               }
             }
           }
