@@ -337,7 +337,7 @@
     {
       "type": "stat",
       "title": "Omniview active series (estimate)",
-      "description": "Count of omniview_* series in the selected data source. On Grafana Cloud also see grafanacloud_instance_active_series in the usage data source. Free tier limit is 10k active series; orange at 80%.",
+      "description": "Count of omniview_* series in the selected data source. The tenant omniview may have 50k active series in Mimir; orange at 80%.",
       "datasource": {
         "type": "prometheus",
         "uid": "${ds_prom}"
@@ -371,11 +371,11 @@
               },
               {
                 "color": "orange",
-                "value": 8000
+                "value": 40000
               },
               {
                 "color": "red",
-                "value": 10000
+                "value": 50000
               }
             ]
           }
@@ -813,7 +813,7 @@
     {
       "type": "timeseries",
       "title": "Relay data loss per second",
-      "description": "Any non-zero line means data loss between the relay and Grafana Cloud. Empty = nothing lost.",
+      "description": "Any non-zero line means data loss between the relay and the telemetry stores. Empty = nothing lost.",
       "datasource": {
         "type": "prometheus",
         "uid": "PAE45454D0EDB9216"
