@@ -20,7 +20,7 @@ spec:
     githubConfigSecret: github-runner-secret-omniview # checkov:skip=CKV_SECRET_6:name, not a secret
     runnerScaleSetName: omniview # unique per org; also the runs-on label
     minRunners: 1
-    maxRunners: 5
+    maxRunners: 15
     controllerServiceAccount:
       namespace: development
       name: gha-runner-controller-gha-rs-controller
