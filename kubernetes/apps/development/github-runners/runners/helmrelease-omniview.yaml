@@ -27,6 +27,17 @@ spec:
     template:
       spec:
         serviceAccountName: omniview-runner
+        # Off the busy control planes: builds there compete with etcd and the API server for CPU.
+        # Off the GPU node: llama-server can run only there and needs 24Gi, which waiting runners could take on a restart.
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: nvidia.com/gpu
+                      operator: DoesNotExist
         imagePullSecrets:
           - name: harbor-pull
         initContainers:
@@ -87,8 +98,8 @@ spec:
                 mountPath: /opt/ci-cache
             resources:
               requests:
-                cpu: "4000m"
-                memory: 4Gi
+                cpu: "2500m"
+                memory: 3Gi
               limits:
                 cpu: "6000m"
                 memory: 12Gi

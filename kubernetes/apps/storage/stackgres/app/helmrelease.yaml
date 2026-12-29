@@ -25,10 +25,10 @@ spec:
     operator:
       resources:
         requests:
-          cpu: 10m
+          cpu: 250m
           memory: 512Mi
         limits:
-          cpu: "1"
+          cpu: "2"
           memory: 1Gi
     # Embeds the StackGres dashboards of monitoring/kube-prometheus-stack Grafana in the Web Console.
     grafana:

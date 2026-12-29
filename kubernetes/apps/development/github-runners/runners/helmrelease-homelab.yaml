@@ -27,6 +27,17 @@ spec:
     template:
       spec:
         serviceAccountName: github-runner
+        # Off the busy control planes: builds there compete with etcd and the API server for CPU.
+        # Off the GPU node: llama-server can run only there and needs 24Gi, which waiting runners could take on a restart.
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: node-role.kubernetes.io/control-plane
+                      operator: DoesNotExist
+                    - key: nvidia.com/gpu
+                      operator: DoesNotExist
         imagePullSecrets:
           - name: harbor-pull
         initContainers:
@@ -85,11 +96,11 @@ spec:
                 readOnly: true
               - name: ci-cache
                 mountPath: /opt/ci-cache
-            # 4 guaranteed cores so builds don't fight other workloads; 12Gi so Go tests aren't OOM-killed.
+            # Requests follow the measured use (mean 1.1 cores, p99 peak 2.2Gi); 12Gi so Go tests aren't OOM-killed.
             resources:
               requests:
-                cpu: "4000m"
-                memory: 4Gi
+                cpu: "2500m"
+                memory: 3Gi
               limits:
                 cpu: "6000m"
                 memory: 12Gi
