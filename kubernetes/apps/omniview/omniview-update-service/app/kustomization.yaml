@@ -9,4 +9,5 @@ resources:
   - ./secret-db.sops.yaml
   - ./secret-cloudflare-analytics.sops.yaml
   - ./secret-tunnel.sops.yaml
+  - ./secret-push.sops.yaml
   - ./ingress-bastion.yaml
