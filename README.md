@@ -2,9 +2,9 @@
 
 Talos Linux Kubernetes cluster on Proxmox VE (apollo, ares) + Ceph, managed with OpenTofu and Flux.
 
-- 6 Talos VMs: `k8s-cp-0..2` (10.33.0.110–112, VMs 110–112) and `k8s-wk-0..2` (10.33.0.113–115, VMs 113–115).
+- 7 Talos VMs: `k8s-cp-0..2` (10.33.0.110–112, VMs 110–112) and `k8s-wk-0..3` (10.33.0.113–116, VMs 113–116).
   API VIP `https://10.33.0.11:6443`. NIC eth0 = VLAN 33 (default route, API VIP, LB IPs), eth1 = k8s fabric
-  10.15.33.110–115/24 (kubelet node IPs, Ceph, RGW VIP `10.10.32.3:7480`; see Network). `k8s-wk-2` carries the
+  10.15.33.110–116/24 (kubelet node IPs, Ceph, RGW VIP `10.10.32.3:7480`; see Network). `k8s-wk-2` carries the
   Quadro RTX 4000 (`nvidia.com/gpu=RTX4000`, time-sliced).
 - Pod CIDR 10.44.0.0/16, service CIDR 10.45.0.0/16. Cilium (kube-proxy replacement, L2 LB pool 10.33.0.200–220).
 - Fixed LB IPs: k8s-gateway `.200` (LAN DNS for `adoah.dev`), traefik-internal `.201`, valheim `.204`,
@@ -82,7 +82,7 @@ Never commit a plaintext credential: `pre-commit run --all-files` runs `forbid-s
 
 ### Host and node metrics
 
-All eight machines report node metrics as `job="node-exporter"`, `instance=<name>`: the Talos VMs through
+All nine machines report node metrics as `job="node-exporter"`, `instance=<name>`: the Talos VMs through
 kube-prometheus-stack, ares and apollo through Alloy on the host (`task hosts:alloy` after a config change).
 `pve-exporter` (monitoring) reads the PVE API through the fabric VIP `10.15.33.3:8006` with the read-only
 token `pve-exporter@pve!exporter` (role `PVEAuditor`) and feeds the "Proxmox via Prometheus" dashboard.

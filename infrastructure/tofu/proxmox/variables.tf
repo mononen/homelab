@@ -104,6 +104,11 @@ variable "nodes" {
       mac_net0  = "BC:24:11:00:01:15", mac_net1 = "BC:24:11:00:02:15", gpu = true, gpu_attached = true
       cpu_type  = "Haswell-noTSX"
     }
+    "k8s-wk-3" = {
+      vmid      = 116, node = "apollo", role = "worker", cores = 16, memory = 49152
+      datastore = "local-btrfs-apollo", disk_size = 64, ip = "10.33.0.116", storage_ip = "10.15.33.116"
+      mac_net0  = "BC:24:11:00:01:16", mac_net1 = "BC:24:11:00:02:16", gpu = false, cpu_type = "Haswell-noTSX"
+    }
   }
 
   validation {
