@@ -37,7 +37,7 @@ spec:
           gluetun-servers-update:
             image:
               repository: ghcr.io/qdm12/gluetun
-              tag: v3.41.3
+              tag: v3.41.4
             args:
               ["update", "-enduser", "-providers", "private internet access"]
             resources:
@@ -55,7 +55,9 @@ spec:
             dependsOn: gluetun-servers-update
             image:
               repository: ghcr.io/qdm12/gluetun
-              tag: v3.41.3
+              # Not below v3.41.4: older versions forward DNS queries to themselves after a container
+              # restart (the pod keeps nameserver 127.0.0.1 in resolv.conf) until they are OOMKilled.
+              tag: v3.41.4
             restartPolicy: Always
             env:
               TZ: ${TIMEZONE}
@@ -69,11 +71,11 @@ spec:
               # Push the forwarded port into qBittorrent (WebUI\LocalHostAuth=false lets localhost skip login).
               # gluetun opens the forwarded port on tun0 itself; it changes on reconnect, so this runs each time.
               VPN_PORT_FORWARDING_UP_COMMAND: /bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORTS}}}" http://127.0.0.1:8080/api/v2/app/setPreferences 2>&1'
-              PRIVATE_INTERNET_ACCESS_OPENVPN_ENCRYPTION_PRESET: strong
               # WebUI from ingress-nginx / *arr pods / kubelet
               FIREWALL_INPUT_PORTS: "8080"
               # DNS: defaults. gluetun >= 3.41 forwards cluster names to the pod's original
-              # (private) nameserver, public names go over DoT through the tunnel.
+              # (private) nameserver, public names go over DoT through the tunnel. After a restart of
+              # only the gluetun container, cluster names do not resolve until the pod is replaced.
               # pods, services, LAN; everything else only through tun0 (kill switch)
               FIREWALL_OUTBOUND_SUBNETS: ${CLUSTER_CIDR},${SERVICE_CIDR},10.10.0.0/16
             envFrom:
