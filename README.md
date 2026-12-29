@@ -211,7 +211,10 @@ Omniview APIs. After a rotation, reconcile the Secret and restart them by hand.
   entrypoints; backends on a port named `https`/443 are proxied over TLS without verification.
 - `updates.omniview.dev` is a Cloudflare for SaaS hostname with custom origin `omniview-updates-origin.mononen.dev`,
   routed by its own `omniview-updates` tunnel (connectors: update-service chart, token:
-  `task cloudflare:omniview-updates-tunnel-secret`) to an `external` ingress.
+  `task cloudflare:omniview-updates-tunnel-secret`) to an `external` ingress. The tunnel sends the whole host, and the
+  chart's ingresses divide it: 11 exact paths go to the API for MCP clients (`/mcp`, `/.well-known/oauth-*`, `/llms.txt`,
+  `/docs/mcp/tools`, `/skills/omniview-updates/SKILL.md`, `/v1/mcp/oauth/*`), and everything else goes to the CDN. The
+  portal API and the approvals stay internal.
 - `ingest.omniview.dev` (desktop telemetry, anonymous senders) has custom origin `omniview-ingest-origin.mononen.dev` and
   its own `omniview-ingest` tunnel (connectors: telemetry-ingest-transport-service chart, token:
   `task cloudflare:omniview-ingest-tunnel-secret`) straight to the Service `omniview-telemetry-ingest-transport-service-gateway`. Its metrics and
