@@ -55,6 +55,10 @@ spec:
                   periodSeconds: 30
                   timeoutSeconds: 10
               readiness: *probe
+            resources:
+              requests:
+                cpu: 500m
+                memory: 1Gi
             securityContext:
               privileged: true
     service:
