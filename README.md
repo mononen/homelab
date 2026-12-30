@@ -253,9 +253,9 @@ not in this repository. Deploy from a stream outside that pattern only if it is 
 | omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-update-service` (repository `omniviewdev/update-service`, workflow `homelab.yml`)                                    |
 | omniviewdev (`omniview`) | `development/omniview-runner` | Role `omniview-runner-deploy` in `omniview` (`kubernetes/apps/omniview/ci-deploy-rbac.yaml`) | `omniview/omniview-telemetry-ingest-transport-service` (repository `omniviewdev/telemetry-ingest-transport-service`, workflow `ci.yml`) |
 
-Flux does not manage these releases; this repository keeps only what the CI charts read: pull secret `harbor-pull`
-(`robot$k8s-pull`), app secrets (`<app>-db` etc.), static PV/PVC (`media/aurral-config`) and VolSync
-(`production/photosort-data-claim`, `media/aurral-config`), under `kubernetes/apps/<ns>/<app>/app`. Never add a HelmRelease with the
+Flux does not manage these releases; this repository keeps the Ingress `media/aurral-bastion` and what the CI
+charts read: pull secret `harbor-pull` (`robot$k8s-pull`), app secrets (`<app>-db` etc.), static PV/PVC
+(`media/aurral-config`) and VolSync (`production/photosort-data-claim`, `media/aurral-config`), under `kubernetes/apps/<ns>/<app>/app`. Never add a HelmRelease with the
 same name: Flux and CI would overwrite each other. photo-gallery and monomotion-placeholder (user repos, were
 Jenkins-deployed; Jenkins is gone) stay Flux-managed with pinned images.
 
@@ -263,11 +263,11 @@ Jenkins-deployed; Jenkins is gone) stay Flux-managed with pinned images.
 
 Each hostname belongs to one ingress class. An app that needs two tiers has one name in each.
 
-| Tier    | Ingress class | Path                                                 | Names                                                                                                                     |
-| ------- | ------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Public  | `external`    | Cloudflare tunnel                                    | `chat`, `speed`, `id`, `auth`, `gallery.monomotion.org`, `speed.mononen.dev`                                              |
-| Friends | `bastion`     | Tailscale device `bastion` (100.104.39.50)           | `stream` (Jellyfin), `requests` (Seerr), `photos` (Immich), `grafana`, `telemetry`, `profiles.telemetry`, `update-portal` |
-| Me only | `internal`    | LAN, or Tailscale through the Home-UDM subnet router | Everything else, for example `jellyfin`, `seerr`, `immich`                                                                |
+| Tier    | Ingress class | Path                                                 | Names                                                                                                                                       |
+| ------- | ------------- | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public  | `external`    | Cloudflare tunnel                                    | `chat`, `speed`, `id`, `auth`, `gallery.monomotion.org`, `speed.mononen.dev`                                                                |
+| Friends | `bastion`     | Tailscale device `bastion` (100.104.39.50)           | `stream` (Jellyfin), `requests` (Seerr), `photos` (Immich), `music` (Aurral), `grafana`, `telemetry`, `profiles.telemetry`, `update-portal` |
+| Me only | `internal`    | LAN, or Tailscale through the Home-UDM subnet router | Everything else, for example `jellyfin`, `seerr`, `immich`                                                                                  |
 
 - The device `bastion` is shared with people outside the tailnet. They reach only class `bastion`, because Tailscale
   does not pass subnet routes to them. Never point the Service `network/bastion` at `traefik-internal`, and do not

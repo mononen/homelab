@@ -1,0 +1,25 @@
+---
+# Aurral for friends (class `bastion`). The CI chart renders only aurral.adoah.dev on the LAN (Ingress aurral-internal).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: aurral-bastion
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-production
+spec:
+  ingressClassName: bastion
+  rules:
+    - host: music.adoah.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: aurral
+                port:
+                  number: 3001
+  tls:
+    - secretName: music-tls
+      hosts:
+        - music.adoah.dev

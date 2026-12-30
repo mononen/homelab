@@ -14,6 +14,7 @@ spec:
     - name: ceph-csi-cephfs
     - name: volsync
     - name: traefik-internal
+    - name: traefik-bastion
     - name: cert-manager-issuers
     - name: media-shared-storage
   path: ./kubernetes/apps/media/aurral/app
