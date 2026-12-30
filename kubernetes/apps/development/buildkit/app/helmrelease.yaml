@@ -32,6 +32,27 @@ spec:
               storageClass: ceph-rbd
               globalMounts:
                 - path: /var/lib/buildkit
+        pod:
+          # Off the control planes: they have 24 GB, and a build there can make containerd, kubelet and etcd stall on memory.
+          # Off the GPU node: llama-server can run only there and needs 24Gi to restart.
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: node-role.kubernetes.io/control-plane
+                        operator: DoesNotExist
+                      - key: nvidia.com/gpu
+                        operator: DoesNotExist
+            podAntiAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  podAffinityTerm:
+                    topologyKey: kubernetes.io/hostname
+                    labelSelector:
+                      matchLabels:
+                        app.kubernetes.io/controller: buildkitd
+                        app.kubernetes.io/instance: buildkitd
         containers:
           app:
             image:
@@ -59,6 +80,10 @@ spec:
               requests:
                 cpu: 500m
                 memory: 1Gi
+              # The Talos OOM handler kills only pods without a memory limit, and it chose buildkitd even when it was idle.
+              # Highest use in 30 days: 3.1 GB working set, 16.7 GB with page cache. The kernel reclaims the cache at the limit.
+              limits:
+                memory: 12Gi
             securityContext:
               privileged: true
     service:
